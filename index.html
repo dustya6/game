@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Business Tycoon — La vie d'un businessman</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header id="topbar">
+  <div class="brand">🏦 <span>Business&nbsp;Tycoon</span></div>
+  <div class="stats">
+    <div class="stat cash-stat">
+      <span class="label">Capital</span>
+      <span class="value" id="cash">0 $</span>
+    </div>
+    <div class="stat">
+      <span class="label">Revenu / sec</span>
+      <span class="value income" id="income">0 $/s</span>
+    </div>
+    <div class="stat">
+      <span class="label">Patrimoine</span>
+      <span class="value" id="networth">0 $</span>
+    </div>
+    <div class="stat rank-stat">
+      <span class="label">Rang</span>
+      <span class="value" id="rank">📎 Stagiaire</span>
+    </div>
+  </div>
+</header>
+
+<div id="layout">
+
+  <aside id="sidebar">
+    <div class="panel">
+      <h2>💼 Travail manuel</h2>
+      <button id="work-btn">Travailler<br><small id="click-power">+1 $ par clic</small></button>
+    </div>
+
+    <div class="panel">
+      <h2>📈 Trading — action MSTR</h2>
+      <canvas id="chart" width="260" height="80"></canvas>
+      <div class="stock-info">
+        <div>Cours : <b id="stock-price">100 $</b></div>
+        <div>Actions détenues : <b id="stock-shares">0</b></div>
+        <div>Valeur : <b id="stock-value">0 $</b></div>
+      </div>
+      <div class="stock-actions">
+        <button class="buy" id="buy-1">Acheter 1</button>
+        <button class="buy" id="buy-10">Acheter 10</button>
+        <button class="buy" id="buy-max">Max</button>
+        <button class="sell" id="sell-1">Vendre 1</button>
+        <button class="sell" id="sell-10">Vendre 10</button>
+        <button class="sell" id="sell-all">Tout vendre</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>📰 Actualités</h2>
+      <div id="news">Bienvenue dans la vie de businessman ! Achete ta première affaire.</div>
+    </div>
+  </aside>
+
+  <main id="main">
+    <nav id="tabs">
+      <button class="tab active" data-tab="business">🏢 Business</button>
+      <button class="tab" data-tab="immo">🏠 Immobilier</button>
+    </nav>
+    <div id="cards"></div>
+  </main>
+
+</div>
+
+<footer>
+  <span>Business Tycoon — progression sauvegardée automatiquement dans ton navigateur.</span>
+  <button id="reset-btn">🗑 Réinitialiser la partie</button>
+</footer>
+
+<div id="toasts"></div>
+
+<script src="game.js"></script>
+</body>
+</html>
