@@ -1,4 +1,7 @@
+import 'package:flame/game.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart';
+import 'package:business_tycoon/game/city_game.dart';
 
 void main() {
   runApp(const BusinessTycoonApp());
@@ -9,31 +12,26 @@ class BusinessTycoonApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final game = CityGame();
     return MaterialApp(
       title: 'Business Tycoon',
       debugShowCheckedModeBanner: false,
       theme: ThemeData.dark(useMaterial3: true),
-      home: const HomeScreen(),
-    );
-  }
-}
-
-class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: const [
-            Icon(Icons.location_city, size: 96),
-            SizedBox(height: 24),
-            Text('Business Tycoon', style: TextStyle(fontSize: 32)),
-            SizedBox(height: 8),
-            Text('Étape 1 — le projet démarre 🚀'),
-          ],
+      home: Scaffold(
+        body: GameWidget(
+          game: game,
+          gestureDetectors: {
+            DragGestureRecognizer: (gesture) {
+              gesture.onUpdate = (details) => game.panBy(details.delta);
+            },
+            ScaleGestureRecognizer: (gesture) {
+              gesture.onUpdate = (details) =>
+                  game.zoomBy(details.scale, details.focalPoint);
+            },
+            TapGestureRecognizer: (gesture) {
+              gesture.onTapUp = (details) => game.tapAt(details.globalPosition);
+            },
+          },
         ),
       ),
     );
