@@ -1,0 +1,23 @@
+# Flutter / Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+build/
+
+# Android / iOS
+android/.gradle/
+android/local.properties
+android/app/build/
+ios/.symlinks/
+ios/Flutter/flutter_exports.h
+ios/ServiceExtension/
+
+# Web
+web/flutter_bootstrap.js
+
+# Divers
+*.iml
+.DS_Store
