@@ -2,20 +2,20 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' http://localhost:3000; style-src 'self' 'unsafe-inline'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; connect-src 'self' http://localhost:3000; style-src 'self' 'unsafe-inline'" />
   <title>gamers-hub</title>
   <style>
     body { font-family: system-ui, sans-serif; background: #0f1117; color: #e6e8ee; margin: 0; padding: 24px; max-width: 720px; }
     h1 { font-size: 20px; }
     h2 { font-size: 16px; margin-top: 24px; }
-    button { background: #5b5bd6; color: #fff; border: none; border-radius: 8px; padding: 10px 16px; font-size: 14px; cursor: pointer; }
+    button { background: #5b5bd6; color: #fff; border: none; border-radius: 8px; padding: 10px 16px; font-size: 14px; cursor: pointer; margin-right: 8px; }
     button:hover { background: #4a4ac0; }
     button:disabled { opacity: 0.5; cursor: default; }
     input { background: #1a1d27; border: 1px solid #2a2e3b; color: #e6e8ee; border-radius: 8px; padding: 10px 12px; font-size: 14px; width: 100%; box-sizing: border-box; margin-bottom: 10px; }
     ul { list-style: none; padding: 0; }
     li { background: #1a1d27; border-radius: 8px; margin: 8px 0; padding: 10px 14px; display: flex; justify-content: space-between; }
     .platform { color: #8b90a0; font-size: 13px; text-transform: uppercase; }
-    #status { color: #8b90a0; margin-top: 12px; min-height: 18px; }
+    #status, #login-status { color: #8b90a0; margin-top: 12px; min-height: 18px; }
     #login-section { max-width: 320px; }
     .hidden { display: none; }
     #user-bar { display: flex; justify-content: space-between; align-items: center; }
@@ -28,7 +28,7 @@
     <h2>Connexion</h2>
     <input id="email" type="email" placeholder="Email" autocomplete="username" />
     <input id="password" type="password" placeholder="Mot de passe" autocomplete="current-password" />
-    <button id="login-btn">Se connecter</button>
+    <button id="login-btn" type="button">Se connecter</button>
     <button id="register-btn" type="button">Créer un compte</button>
     <div id="login-status"></div>
   </section>
@@ -39,13 +39,116 @@
       <button id="logout-btn" type="button">Déconnexion</button>
     </div>
     <h2>Détection locale</h2>
-    <button id="detect">Détecter mes jeux installés</button>
+    <button id="detect" type="button">Détecter mes jeux installés</button>
     <div id="status"></div>
     <ul id="detected"></ul>
     <h2>Ma bibliothèque (API)</h2>
     <ul id="my-games"></ul>
   </section>
 
-  <script src="./renderer.js"></script>
+  <script>
+    (function () {
+      'use strict';
+      var BASE_URL = localStorage.getItem('apiBaseUrl') || 'http://localhost:3000/api/v1';
+      var accessToken = localStorage.getItem('accessToken');
+      var refreshToken = localStorage.getItem('refreshToken');
+
+      function $(id) { return document.getElementById(id); }
+      function log(msg) { console.log(msg); }
+      window.addEventListener('error', function (e) { $('login-status').textContent = 'Erreur JS : ' + e.message; log('JS-ERROR ' + e.message); });
+
+      function setTokens(t) {
+        accessToken = t.accessToken; refreshToken = t.refreshToken;
+        localStorage.setItem('accessToken', t.accessToken);
+        localStorage.setItem('refreshToken', t.refreshToken);
+      }
+
+      function request(path, options, retry) {
+        options = options || {};
+        options.headers = Object.assign({ 'Content-Type': 'application/json' }, accessToken ? { Authorization: 'Bearer ' + accessToken } : {}, options.headers || {});
+        return fetch(BASE_URL + path, options).then(function (res) {
+          if (res.status === 401 && retry !== false && refreshToken) {
+            return fetch(BASE_URL + '/auth/refresh', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ refreshToken: refreshToken }) }).then(function (r2) {
+              if (!r2.ok) throw new Error('Refresh échoué');
+              return r2.json();
+            }).then(function (tokens) { setTokens(tokens); return request(path, options, false); });
+          }
+          return res.json().catch(function () { return {}; }).then(function (body) {
+            if (!res.ok) throw new Error(body.message || ('Erreur HTTP ' + res.status));
+            return body;
+          });
+        });
+      }
+
+      function login(email, password) {
+        return request('/auth/login', { method: 'POST', body: JSON.stringify({ email: email, password: password }) }).then(setTokens);
+      }
+      function register(email, username, password) {
+        return request('/auth/register', { method: 'POST', body: JSON.stringify({ email: email, username: username, password: password }) }).then(setTokens);
+      }
+      function getMe() { return request('/auth/me'); }
+      function getMyGames() { return request('/users/me/games'); }
+      function sendDetectedGames(detected) { return request('/games/detect', { method: 'POST', body: JSON.stringify({ detected: detected }) }); }
+      function logout() { accessToken = null; refreshToken = null; localStorage.removeItem('accessToken'); localStorage.removeItem('refreshToken'); }
+
+      function showApp() { $('login-section').classList.add('hidden'); $('app-section').classList.remove('hidden'); }
+      function showLogin() { $('app-section').classList.add('hidden'); $('login-section').classList.remove('hidden'); }
+
+      function renderGames(listEl, games) {
+        listEl.innerHTML = '';
+        games.forEach(function (g) {
+          var li = document.createElement('li');
+          var name = document.createElement('span'); name.textContent = g.name;
+          var plat = document.createElement('span'); plat.className = 'platform'; plat.textContent = g.platform;
+          li.appendChild(name); li.appendChild(plat);
+          listEl.appendChild(li);
+        });
+      }
+
+      function refreshMyGames() {
+        return getMyGames().then(function (mine) { renderGames($('my-games'), mine.map(function (m) { return m.game; })); })
+          .catch(function (err) { $('status').textContent = 'Erreur bibliothèque : ' + err; });
+      }
+
+      function handleAuth(isRegister) {
+        log('CLICK auth isRegister=' + isRegister);
+        $('login-status').textContent = '';
+        var email = $('email').value, password = $('password').value;
+        var p = isRegister ? register(email, email.split('@')[0], password) : login(email, password);
+        p.then(function () { return getMe(); })
+          .then(function (me) { $('username').textContent = me.username; showApp(); log('LOGIN-OK ' + me.username); return refreshMyGames(); })
+          .catch(function (err) { $('login-status').textContent = String(err); log('AUTH-ERR ' + err); });
+      }
+
+      $('login-btn').addEventListener('click', function () { handleAuth(false); });
+      $('register-btn').addEventListener('click', function () { handleAuth(true); });
+      $('logout-btn').addEventListener('click', function () { logout(); showLogin(); });
+
+      $('detect').addEventListener('click', function () {
+        var btn = $('detect'); btn.disabled = true;
+        $('status').textContent = 'Détection en cours…';
+        $('detected').innerHTML = '';
+        log('CLICK detect');
+        window.api.detectGames().then(function (games) {
+          renderGames($('detected'), games);
+          $('status').textContent = games.length + ' jeu(x) détecté(s), envoi vers l\'API…';
+          return sendDetectedGames(games).then(function (result) {
+            $('status').textContent = games.length + ' détecté(s), ' + result.added + ' envoyé(s) à l\'API';
+            log('DETECT-OK ' + games.length + ' added=' + result.added);
+            return refreshMyGames();
+          });
+        }).catch(function (err) { $('status').textContent = 'Erreur : ' + err; log('DETECT-ERR ' + err); })
+          .finally(function () { btn.disabled = false; });
+      });
+
+      log('RENDERER-LOADED buttons=' + document.querySelectorAll('button').length + ' loggedIn=' + (accessToken !== null));
+      if (accessToken) {
+        getMe().then(function (me) { $('username').textContent = me.username; showApp(); return refreshMyGames(); })
+          .catch(function () { showLogin(); });
+      } else {
+        showLogin();
+      }
+    })();
+  </script>
 </body>
 </html>
