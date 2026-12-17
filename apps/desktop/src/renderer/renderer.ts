@@ -170,7 +170,10 @@ async function handleAuth(isRegister: boolean): Promise<void> {
   }
 }
 
-loginBtn.addEventListener('click', () => void handleAuth(false));
+loginBtn.addEventListener('click', () => {
+  console.log('CLICK login-btn, handleAuth=', typeof handleAuth);
+  void handleAuth(false);
+});
 registerBtn.addEventListener('click', () => void handleAuth(true));
 logoutBtn.addEventListener('click', () => {
   logout();
@@ -194,6 +197,8 @@ detectBtn.addEventListener('click', async () => {
     detectBtn.disabled = false;
   }
 });
+
+console.log('RENDERER-LOADED buttons=', document.querySelectorAll('button').length, 'handleAuth=', typeof handleAuth, 'loggedIn=', isLoggedIn());
 
 if (isLoggedIn()) {
   getMe()

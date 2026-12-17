@@ -1,6 +1,9 @@
 import { app, BrowserWindow, ipcMain } from 'electron';
+import { appendFileSync } from 'fs';
 import { join } from 'path';
 import { detectInstalledGames } from './detect';
+
+const LOG_FILE = join(__dirname, '../../console.log');
 
 function createWindow(): void {
   const win = new BrowserWindow({
@@ -12,6 +15,9 @@ function createWindow(): void {
       contextIsolation: true,
       nodeIntegration: false,
     },
+  });
+  win.webContents.on('console-message', (_event, _level, message) => {
+    appendFileSync(LOG_FILE, `${new Date().toISOString()} ${message}\n`);
   });
   win.webContents.openDevTools({ mode: 'detach' });
   void win.loadFile(join(__dirname, '../renderer/index.html'));
