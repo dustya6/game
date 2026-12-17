@@ -1,14 +1,14 @@
 const button = document.getElementById('detect') as HTMLButtonElement;
-const status = document.getElementById('status') as HTMLDivElement;
+const statusEl = document.getElementById('status') as HTMLDivElement;
 const list = document.getElementById('games') as HTMLUListElement;
 
 button.addEventListener('click', async () => {
   button.disabled = true;
-  status.textContent = 'Détection en cours…';
+  statusEl.textContent = 'Détection en cours…';
   list.innerHTML = '';
   try {
     const games = await window.api.detectGames();
-    status.textContent = `${games.length} jeu(x) détecté(s)`;
+    statusEl.textContent = `${games.length} jeu(x) détecté(s)`;
     for (const game of games) {
       const li = document.createElement('li');
       const name = document.createElement('span');
@@ -20,7 +20,7 @@ button.addEventListener('click', async () => {
       list.appendChild(li);
     }
   } catch (error) {
-    status.textContent = `Erreur : ${String(error)}`;
+    statusEl.textContent = `Erreur : ${String(error)}`;
   } finally {
     button.disabled = false;
   }
