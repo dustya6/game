@@ -2,24 +2,50 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' http://localhost:3000; style-src 'self' 'unsafe-inline'" />
   <title>gamers-hub</title>
   <style>
-    body { font-family: system-ui, sans-serif; background: #0f1117; color: #e6e8ee; margin: 0; padding: 24px; }
+    body { font-family: system-ui, sans-serif; background: #0f1117; color: #e6e8ee; margin: 0; padding: 24px; max-width: 720px; }
     h1 { font-size: 20px; }
+    h2 { font-size: 16px; margin-top: 24px; }
     button { background: #5b5bd6; color: #fff; border: none; border-radius: 8px; padding: 10px 16px; font-size: 14px; cursor: pointer; }
     button:hover { background: #4a4ac0; }
+    button:disabled { opacity: 0.5; cursor: default; }
+    input { background: #1a1d27; border: 1px solid #2a2e3b; color: #e6e8ee; border-radius: 8px; padding: 10px 12px; font-size: 14px; width: 100%; box-sizing: border-box; margin-bottom: 10px; }
     ul { list-style: none; padding: 0; }
     li { background: #1a1d27; border-radius: 8px; margin: 8px 0; padding: 10px 14px; display: flex; justify-content: space-between; }
     .platform { color: #8b90a0; font-size: 13px; text-transform: uppercase; }
-    #status { color: #8b90a0; margin-top: 12px; }
+    #status { color: #8b90a0; margin-top: 12px; min-height: 18px; }
+    #login-section { max-width: 320px; }
+    .hidden { display: none; }
+    #user-bar { display: flex; justify-content: space-between; align-items: center; }
   </style>
 </head>
 <body>
   <h1>gamers-hub</h1>
-  <button id="detect">Détecter mes jeux installés</button>
-  <div id="status"></div>
-  <ul id="games"></ul>
+
+  <section id="login-section">
+    <h2>Connexion</h2>
+    <input id="email" type="email" placeholder="Email" autocomplete="username" />
+    <input id="password" type="password" placeholder="Mot de passe" autocomplete="current-password" />
+    <button id="login-btn">Se connecter</button>
+    <button id="register-btn" type="button">Créer un compte</button>
+    <div id="login-status"></div>
+  </section>
+
+  <section id="app-section" class="hidden">
+    <div id="user-bar">
+      <span id="username"></span>
+      <button id="logout-btn" type="button">Déconnexion</button>
+    </div>
+    <h2>Détection locale</h2>
+    <button id="detect">Détecter mes jeux installés</button>
+    <div id="status"></div>
+    <ul id="detected"></ul>
+    <h2>Ma bibliothèque (API)</h2>
+    <ul id="my-games"></ul>
+  </section>
+
   <script src="./renderer.js"></script>
 </body>
 </html>
