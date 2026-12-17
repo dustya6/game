@@ -4,13 +4,24 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import * as bcrypt from 'bcrypt';
+import * as bcrypt from 'bcryptjs';
 import { AuthTokens, User } from '@gamers-hub/shared-types';
 import { DatabaseService } from '../database/database.service';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 
-type UserRow = User & { password_hash: string };
+interface UserRow {
+  id: string;
+  email: string;
+  username: string;
+  password_hash: string;
+  avatar_url: string | null;
+  is_premium: boolean;
+  premium_until: Date | string | null;
+  status: string;
+  created_at: Date | string;
+  updated_at: Date | string;
+}
 
 interface RefreshTokenRow {
   id: string;
