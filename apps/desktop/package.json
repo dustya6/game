@@ -2,10 +2,11 @@
   "name": "@gamers-hub/desktop",
   "version": "0.1.0",
   "private": true,
-  "main": "src/main/index.js",
+  "main": "dist/main/index.js",
   "scripts": {
-    "dev": "electron .",
-    "build": "tsc -p tsconfig.json"
+    "build": "tsc -p tsconfig.json && node -e \"require('fs').copyFileSync('src/renderer/index.html','dist/renderer/index.html')\"",
+    "dev": "npm run build && electron .",
+    "start": "electron ."
   },
   "dependencies": {
     "@gamers-hub/shared-types": "*"

@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'" />
+  <title>gamers-hub</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0f1117; color: #e6e8ee; margin: 0; padding: 24px; }
+    h1 { font-size: 20px; }
+    button { background: #5b5bd6; color: #fff; border: none; border-radius: 8px; padding: 10px 16px; font-size: 14px; cursor: pointer; }
+    button:hover { background: #4a4ac0; }
+    ul { list-style: none; padding: 0; }
+    li { background: #1a1d27; border-radius: 8px; margin: 8px 0; padding: 10px 14px; display: flex; justify-content: space-between; }
+    .platform { color: #8b90a0; font-size: 13px; text-transform: uppercase; }
+    #status { color: #8b90a0; margin-top: 12px; }
+  </style>
+</head>
+<body>
+  <h1>gamers-hub</h1>
+  <button id="detect">Détecter mes jeux installés</button>
+  <div id="status"></div>
+  <ul id="games"></ul>
+  <script src="./renderer.js"></script>
+</body>
+</html>
