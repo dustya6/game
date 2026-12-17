@@ -13,6 +13,7 @@ function createWindow(): void {
       nodeIntegration: false,
     },
   });
+  win.webContents.openDevTools({ mode: 'detach' });
   void win.loadFile(join(__dirname, '../renderer/index.html'));
 }
 

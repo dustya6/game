@@ -14,6 +14,11 @@ declare global {
   }
 }
 
+const errorEl = document.getElementById('login-status') as HTMLDivElement;
+window.addEventListener('error', (event) => {
+  errorEl.textContent = `Erreur JS : ${event.message}`;
+});
+
 const BASE_URL = localStorage.getItem('apiBaseUrl') ?? 'http://localhost:3000/api/v1';
 
 let accessToken: string | null = localStorage.getItem('accessToken');
