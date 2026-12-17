@@ -19,6 +19,15 @@ function createWindow(): void {
   win.webContents.on('console-message', (_event, _level, message) => {
     appendFileSync(LOG_FILE, `${new Date().toISOString()} ${message}\n`);
   });
+  win.webContents.on('did-finish-load', () => {
+    appendFileSync(LOG_FILE, `${new Date().toISOString()} PAGE-LOADED\n`);
+  });
+  win.webContents.on('did-fail-load', (_e, code, desc, url) => {
+    appendFileSync(LOG_FILE, `${new Date().toISOString()} LOAD-FAILED ${code} ${desc} ${url}\n`);
+  });
+  win.webContents.on('render-process-gone', (_e, details) => {
+    appendFileSync(LOG_FILE, `${new Date().toISOString()} RENDERER-GONE ${JSON.stringify(details)}\n`);
+  });
   win.webContents.openDevTools({ mode: 'detach' });
   void win.loadFile(join(__dirname, '../renderer/index.html'));
 }
