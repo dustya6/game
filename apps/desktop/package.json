@@ -1,0 +1,17 @@
+{
+  "name": "@gamers-hub/desktop",
+  "version": "0.1.0",
+  "private": true,
+  "main": "src/main/index.js",
+  "scripts": {
+    "dev": "electron .",
+    "build": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@gamers-hub/shared-types": "*"
+  },
+  "devDependencies": {
+    "electron": "^31.0.0",
+    "typescript": "^5.5.0"
+  }
+}
