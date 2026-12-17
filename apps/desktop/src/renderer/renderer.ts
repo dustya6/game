@@ -1,5 +1,18 @@
-import type { DetectedGame } from '../main/detect';
 import type { AuthTokens, Game, User, UserGame } from '@gamers-hub/shared-types';
+
+interface DetectedGame {
+  platform: 'steam' | 'epic' | 'riot' | 'ubisoft' | 'ea' | 'other';
+  externalId: string | null;
+  name: string;
+}
+
+declare global {
+  interface Window {
+    api: {
+      detectGames: () => Promise<DetectedGame[]>;
+    };
+  }
+}
 
 const BASE_URL = localStorage.getItem('apiBaseUrl') ?? 'http://localhost:3000/api/v1';
 
