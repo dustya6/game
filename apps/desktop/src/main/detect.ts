@@ -127,9 +127,47 @@ function detectFromUninstallKeys(): DetectedGame[] {
   return games;
 }
 
+function detectMinecraft(): DetectedGame[] {
+  const games: DetectedGame[] = [];
+  const appData = process.env.APPDATA;
+  if (appData && existsSync(join(appData, '.minecraft'))) {
+    games.push({ platform: 'other', externalId: 'minecraft-java', name: 'Minecraft Java Edition' });
+  }
+  const packagesKey =
+    'HKCU\\Software\\Classes\\Local Settings\\Software\\Microsoft\\Windows\\CurrentVersion\\AppModel\\Repository\\Packages';
+  try {
+    const out = execFileSync('reg', ['query', packagesKey], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    });
+    const seen = new Set<string>();
+    for (const line of out.split(/\r?\n/)) {
+      const trimmed = line.trim();
+      if (!trimmed.startsWith(packagesKey + '\\')) continue;
+      const packageId = trimmed.slice(packagesKey.length + 1);
+      if (!/minecraft/i.test(packageId) || seen.has(packageId)) continue;
+      seen.add(packageId);
+      const isBedrock = /MinecraftUWP|MinecraftWindowsBeta/i.test(packageId);
+      games.push({
+        platform: 'other',
+        externalId: packageId,
+        name: isBedrock ? 'Minecraft (Bedrock / Windows 10)' : 'Minecraft Launcher',
+      });
+    }
+  } catch {
+    // clé absente, on ignore
+  }
+  return games;
+}
+
 export function detectInstalledGames(): DetectedGame[] {
   if (process.platform !== 'win32') {
     return [];
   }
-  return [...detectSteam(), ...detectEpic(), ...detectFromUninstallKeys()];
+  return [
+    ...detectSteam(),
+    ...detectEpic(),
+    ...detectFromUninstallKeys(),
+    ...detectMinecraft(),
+  ];
 }
