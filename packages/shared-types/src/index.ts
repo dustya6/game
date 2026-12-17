@@ -1,63 +1,72 @@
 export type UUID = string;
 
-export enum Platform {
-  Steam = 'steam',
-  Epic = 'epic',
-  Riot = 'riot',
-  Ubisoft = 'ubisoft',
-  Ea = 'ea',
-  Other = 'other',
-}
+export const Platform = {
+  Steam: 'steam',
+  Epic: 'epic',
+  Riot: 'riot',
+  Ubisoft: 'ubisoft',
+  Ea: 'ea',
+  Other: 'other',
+} as const;
+export type Platform = (typeof Platform)[keyof typeof Platform];
 
-export enum PresenceStatus {
-  Online = 'online',
-  InGame = 'in_game',
-  Offline = 'offline',
-}
+export const PresenceStatus = {
+  Online: 'online',
+  InGame: 'in_game',
+  Offline: 'offline',
+} as const;
+export type PresenceStatus = (typeof PresenceStatus)[keyof typeof PresenceStatus];
 
-export enum FriendshipStatus {
-  Pending = 'pending',
-  Accepted = 'accepted',
-  Blocked = 'blocked',
-}
+export const FriendshipStatus = {
+  Pending: 'pending',
+  Accepted: 'accepted',
+  Blocked: 'blocked',
+} as const;
+export type FriendshipStatus = (typeof FriendshipStatus)[keyof typeof FriendshipStatus];
 
-export enum SessionStatus {
-  Open = 'open',
-  Full = 'full',
-  InProgress = 'in_progress',
-  Finished = 'finished',
-  Cancelled = 'cancelled',
-}
+export const SessionStatus = {
+  Open: 'open',
+  Full: 'full',
+  InProgress: 'in_progress',
+  Finished: 'finished',
+  Cancelled: 'cancelled',
+} as const;
+export type SessionStatus = (typeof SessionStatus)[keyof typeof SessionStatus];
 
-export enum TournamentFormat {
-  SingleElimination = 'single_elimination',
-  DoubleElimination = 'double_elimination',
-  RoundRobin = 'round_robin',
-}
+export const TournamentFormat = {
+  SingleElimination: 'single_elimination',
+  DoubleElimination: 'double_elimination',
+  RoundRobin: 'round_robin',
+} as const;
+export type TournamentFormat = (typeof TournamentFormat)[keyof typeof TournamentFormat];
 
-export enum Seeding {
-  Random = 'random',
-  Balanced = 'balanced',
-}
+export const Seeding = {
+  Random: 'random',
+  Balanced: 'balanced',
+} as const;
+export type Seeding = (typeof Seeding)[keyof typeof Seeding];
 
-export enum TournamentStatus {
-  Draft = 'draft',
-  Open = 'open',
-  InProgress = 'in_progress',
-  Finished = 'finished',
-  Cancelled = 'cancelled',
-}
+export const TournamentStatus = {
+  Draft: 'draft',
+  Open: 'open',
+  InProgress: 'in_progress',
+  Finished: 'finished',
+  Cancelled: 'cancelled',
+} as const;
+export type TournamentStatus = (typeof TournamentStatus)[keyof typeof TournamentStatus];
 
-export enum MatchStatus {
-  Pending = 'pending',
-  InProgress = 'in_progress',
-  Done = 'done',
-}
+export const MatchStatus = {
+  Pending: 'pending',
+  InProgress: 'in_progress',
+  Done: 'done',
+} as const;
+export type MatchStatus = (typeof MatchStatus)[keyof typeof MatchStatus];
 
-export enum ClipKind {
-  Clip = 'clip',
-  Result = 'result',
-}
+export const ClipKind = {
+  Clip: 'clip',
+  Result: 'result',
+} as const;
+export type ClipKind = (typeof ClipKind)[keyof typeof ClipKind];
 
 export interface User {
   id: UUID;
