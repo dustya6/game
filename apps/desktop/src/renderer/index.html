@@ -154,7 +154,17 @@
       <section id="view-sessions" class="view">
         <h2>Sessions</h2>
         <p class="view-sub">Organise des parties avec tes amis</p>
-        <div class="empty">Bientôt disponible — module en cours de développement.</div>
+        <div class="row">
+          <input id="session-name" class="text" type="text" placeholder="Nom de la session" />
+          <select id="session-game" class="text" style="max-width:200px"></select>
+          <input id="session-max" class="text" type="number" min="2" max="64" value="5" style="max-width:80px" />
+          <button id="create-session-btn" class="action" type="button">Créer</button>
+        </div>
+        <div id="sessions-status" class="msg"></div>
+        <h3>Mes sessions</h3>
+        <ul id="my-sessions" class="list"></ul>
+        <h3>Sessions ouvertes</h3>
+        <ul id="open-sessions" class="list"></ul>
       </section>
 
       <section id="view-tournaments" class="view">
@@ -223,6 +233,12 @@
       function acceptFriend(id) { return request('/friends/' + encodeURIComponent(id) + '/accept', { method: 'POST' }); }
       function getUserProfile(id) { return request('/users/' + encodeURIComponent(id)); }
       function compareWith(id) { return request('/users/' + encodeURIComponent(id) + '/compare?with=me'); }
+      function listSessions() { return request('/sessions'); }
+      function listMySessions() { return request('/sessions/mine'); }
+      function createSession(name, gameId, maxPlayers) { return request('/sessions', { method: 'POST', body: JSON.stringify({ name: name, gameId: gameId, maxPlayers: maxPlayers }) }); }
+      function joinSession(id) { return request('/sessions/' + encodeURIComponent(id) + '/join', { method: 'POST' }); }
+      function leaveSession(id) { return request('/sessions/' + encodeURIComponent(id) + '/leave', { method: 'POST' }); }
+      function inviteToSession(id, userIds) { return request('/sessions/' + encodeURIComponent(id) + '/invite', { method: 'POST', body: JSON.stringify({ userIds: userIds }) }); }
       function logout() { accessToken = null; refreshToken = null; localStorage.removeItem('accessToken'); localStorage.removeItem('refreshToken'); }
 
       function showView(name) {
@@ -328,6 +344,62 @@
         }).catch(function (err) { setMsg('friends-status', String(err), true); });
       }
 
+      function sessionItem(s, mine) {
+        var li = document.createElement('li');
+        var left = document.createElement('span');
+        left.innerHTML = '<strong>' + s.name + '</strong> — ' + s.game.name +
+          ' <span class="meta">' + s.playerCount + '/' + s.maxPlayers + ' · ' + s.status + '</span>';
+        var right = document.createElement('span');
+        if (mine) {
+          var leaveBtn = document.createElement('button'); leaveBtn.className = 'ghost'; leaveBtn.textContent = 'Quitter';
+          leaveBtn.addEventListener('click', function () { leaveSession(s.id).then(refreshSessions).catch(function (e) { setMsg('sessions-status', String(e), true); }); });
+          right.appendChild(leaveBtn);
+        } else {
+          var joinBtn = document.createElement('button'); joinBtn.className = 'action'; joinBtn.style.padding = '6px 12px'; joinBtn.style.fontSize = '12px'; joinBtn.textContent = 'Rejoindre';
+          joinBtn.addEventListener('click', function () { joinSession(s.id).then(refreshSessions).catch(function (e) { setMsg('sessions-status', String(e), true); }); });
+          right.appendChild(joinBtn);
+        }
+        li.appendChild(left); li.appendChild(right);
+        return li;
+      }
+
+      function refreshSessions() {
+        return Promise.all([listMySessions(), listSessions()]).then(function (results) {
+          var mine = results[0], open = results[1];
+          var myEl = $('my-sessions'); myEl.innerHTML = '';
+          if (!mine.length) { myEl.innerHTML = '<div class="empty">Aucune session rejointe</div>'; }
+          mine.forEach(function (s) { myEl.appendChild(sessionItem(s, true)); });
+          var openEl = $('open-sessions'); openEl.innerHTML = '';
+          var others = open.filter(function (s) { return !mine.some(function (m) { return m.id === s.id; }); });
+          if (!others.length) { openEl.innerHTML = '<div class="empty">Aucune session ouverte</div>'; }
+          others.forEach(function (s) { openEl.appendChild(sessionItem(s, false)); });
+        }).catch(function (err) { setMsg('sessions-status', String(err), true); });
+      }
+
+      function fillGameSelect() {
+        return getMyGames().then(function (mine) {
+          var sel = $('session-game'); sel.innerHTML = '';
+          if (!mine.length) { sel.innerHTML = '<option value="">Aucun jeu</option>'; return; }
+          mine.forEach(function (ug) {
+            var opt = document.createElement('option');
+            opt.value = ug.game.id; opt.textContent = ug.game.name;
+            sel.appendChild(opt);
+          });
+        });
+      }
+
+      $('create-session-btn').addEventListener('click', function () {
+        var name = $('session-name').value.trim();
+        var gameId = $('session-game').value;
+        var maxPlayers = parseInt($('session-max').value, 10) || 5;
+        if (!name || !gameId) { setMsg('sessions-status', 'Nom et jeu requis', true); return; }
+        createSession(name, gameId, maxPlayers).then(function () {
+          setMsg('sessions-status', 'Session créée');
+          $('session-name').value = '';
+          return refreshSessions();
+        }).catch(function (err) { setMsg('sessions-status', String(err), true); });
+      });
+
       function connectWS() {
         if (socket || typeof io === 'undefined') return;
         socket = io(WS_URL, { auth: { token: accessToken } });
@@ -339,6 +411,12 @@
           refreshFriends();
         });
         socket.on('friend:accepted', function () { refreshFriends(); });
+        socket.on('session:updated', function () { log('SESSION-UPDATED'); refreshSessions(); });
+        socket.on('session:invitation', function (p) {
+          log('SESSION-INVITATION ' + p.name);
+          setMsg('sessions-status', 'Invitation à "' + p.name + '" (' + p.game + ') de ' + p.from);
+          refreshSessions();
+        });
       }
 
       function handleAuth(isRegister) {
@@ -351,7 +429,7 @@
             showApp(me);
             log('LOGIN-OK ' + me.username);
             connectWS();
-            return Promise.all([refreshMyGames(), refreshFriends()]);
+            return Promise.all([refreshMyGames(), refreshFriends(), refreshSessions(), fillGameSelect()]);
           })
           .catch(function (err) { $('login-status').textContent = String(err); log('AUTH-ERR ' + err); });
       }
@@ -397,7 +475,7 @@
       if (accessToken) {
         getMe().then(function (me) {
           showApp(me); connectWS();
-          return Promise.all([refreshMyGames(), refreshFriends()]);
+          return Promise.all([refreshMyGames(), refreshFriends(), refreshSessions(), fillGameSelect()]);
         }).catch(function () {
           $('login-view').style.display = 'block';
           $('app-view').style.display = 'none';
