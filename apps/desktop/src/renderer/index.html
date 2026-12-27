@@ -630,7 +630,7 @@
             name.style.overflow = 'hidden'; name.style.textOverflow = 'ellipsis'; name.style.whiteSpace = 'nowrap';
             name.textContent = g.name;
             var cnt = document.createElement('span'); cnt.className = 'count-badge'; cnt.textContent = String(g.members.length);
-            item.appendChild(av); item.appendChild(name); item.appendChild(cnt);
+            item.appendChild(name); item.appendChild(cnt);
             item.addEventListener('click', function () { selectGroup(g.id); });
             container.appendChild(item);
           });
