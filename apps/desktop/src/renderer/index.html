@@ -448,7 +448,7 @@
           setCount('badge-groups', groups.length);
           var container = $('groups-list'); container.innerHTML = '';
           if (!groups.length) {
-            emptyState('groups-list', ICON_GROUP, 'Aucun groupe', 'Crée un groupe', function () { $('group-name').focus(); });
+            emptyState('groups-list', ICON_GROUP, 'Aucun groupe', 'Créer un groupe', function () { $('new-group-btn').click(); });
             showEmptyChat();
             return;
           }
