@@ -99,7 +99,7 @@
     .chat-msg .c-time { color: var(--text-dim); font-size: 11px; margin-left: 6px; }
     .chat-input-row { display: flex; gap: 8px; }
     .chat-input-row input { flex: 1; }
-    .groups-layout { display: flex; gap: 14px; height: calc(100vh - 52px); }
+    .groups-layout { display: flex; gap: 14px; flex: 1; min-height: 0; }
     .groups-col { width: 230px; flex-shrink: 0; overflow-y: auto; padding-right: 4px; }
     .group-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid transparent; cursor: pointer; margin-bottom: 4px; color: var(--text-dim); transition: background 0.15s, color 0.15s; }
     .group-item:hover { background: var(--bg-card); color: var(--text); }
@@ -220,6 +220,7 @@
     <div class="modal">
       <h3>Nouveau groupe</h3>
       <input id="modal-group-name" class="text" type="text" placeholder="Nom du groupe" />
+      <input id="modal-friend-search" class="text" type="text" placeholder="Rechercher un ami…" />
       <div class="modal-friends" id="modal-friends"></div>
       <div class="modal-btns">
         <button class="ghost" id="modal-cancel" type="button">Annuler</button>
@@ -551,21 +552,34 @@
       $('chat-send').addEventListener('click', sendChat);
       $('chat-input').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') sendChat(); });
 
-      $('new-group-btn').addEventListener('click', function () {
-        $('modal-group-name').value = '';
+      function renderModalFriends(filter) {
         var box = $('modal-friends'); box.innerHTML = '';
+        var q = (filter || '').toLowerCase();
+        var list = friendsCache.filter(function (f) { return !q || f.username.toLowerCase().indexOf(q) !== -1; });
         if (!friendsCache.length) {
           box.innerHTML = '<div class="msg" style="margin:6px">Ajoute d\'abord des amis (page Amis)</div>';
+          return;
         }
-        friendsCache.forEach(function (f) {
+        if (!list.length) {
+          box.innerHTML = '<div class="msg" style="margin:6px">Aucun ami trouvé</div>';
+          return;
+        }
+        list.forEach(function (f) {
           var label = document.createElement('label');
           var cb = document.createElement('input'); cb.type = 'checkbox'; cb.value = f.id;
           label.appendChild(cb); label.appendChild(document.createTextNode(f.username));
           box.appendChild(label);
         });
+      }
+
+      $('new-group-btn').addEventListener('click', function () {
+        $('modal-group-name').value = '';
+        $('modal-friend-search').value = '';
+        renderModalFriends('');
         $('group-modal').classList.add('open');
         $('modal-group-name').focus();
       });
+      $('modal-friend-search').addEventListener('input', function (e) { renderModalFriends(e.target.value); });
       $('modal-cancel').addEventListener('click', function () { $('group-modal').classList.remove('open'); });
       $('group-modal').addEventListener('click', function (e) { if (e.target === $('group-modal')) $('group-modal').classList.remove('open'); });
       $('modal-create').addEventListener('click', function () {
