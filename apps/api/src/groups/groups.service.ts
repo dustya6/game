@@ -101,6 +101,43 @@ export class GroupsService {
     await this.db.query('DELETE FROM groups WHERE id = $1', [groupId]);
   }
 
+  async listMessages(groupId: string, userId: string): Promise<
+    { id: string; content: string; created_at: string; user_id: string; username: string }[]
+  > {
+    await this.assertMember(userId, groupId);
+    const result = await this.db.query(
+      `SELECT m.id, m.content, m.created_at, m.user_id, u.username
+       FROM group_messages m JOIN users u ON u.id = m.user_id
+       WHERE m.group_id = $1 ORDER BY m.created_at ASC LIMIT 200`,
+      [groupId],
+    );
+    return result.rows.map((r) => ({
+      id: r.id, content: r.content, created_at: String(r.created_at), user_id: r.user_id, username: r.username,
+    }));
+  }
+
+  async addMessage(groupId: string, userId: string, content: string): Promise<void> {
+    await this.assertMember(userId, groupId);
+    const trimmed = content.trim();
+    if (!trimmed) throw new BadRequestException('Message vide');
+    await this.db.query(
+      'INSERT INTO group_messages (group_id, user_id, content) VALUES ($1, $2, $3)',
+      [groupId, userId, trimmed],
+    );
+    const members = await this.db.query<{ user_id: string }>(
+      'SELECT user_id FROM group_members WHERE group_id = $1',
+      [groupId],
+    );
+    const me = await this.db.query<{ username: string }>('SELECT username FROM users WHERE id = $1', [userId]);
+    for (const m of members.rows) {
+      this.realtime.emitToUser(m.user_id, 'group:message', {
+        groupId,
+        username: me.rows[0]?.username,
+        content: trimmed,
+      });
+    }
+  }
+
   private async notifyMembers(groupId: string): Promise<void> {
     const members = await this.db.query<{ user_id: string }>(
       'SELECT user_id FROM group_members WHERE group_id = $1',

@@ -34,6 +34,16 @@ export class GroupsController {
     return this.groupsService.removeMember(req.user.sub, id, userId);
   }
 
+  @Get(':id/messages')
+  messages(@Req() req: Request & { user: JwtPayload }, @Param('id') id: string) {
+    return this.groupsService.listMessages(id, req.user.sub);
+  }
+
+  @Post(':id/messages')
+  sendMessage(@Req() req: Request & { user: JwtPayload }, @Param('id') id: string, @Body() dto: { content: string }) {
+    return this.groupsService.addMessage(id, req.user.sub, dto.content ?? '');
+  }
+
   @Delete(':id')
   remove(@Req() req: Request & { user: JwtPayload }, @Param('id') id: string) {
     return this.groupsService.remove(req.user.sub, id);

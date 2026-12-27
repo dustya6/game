@@ -88,6 +88,17 @@
 
     .member-line { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-top: 1px solid var(--border); }
     .member-line:first-of-type { border-top: none; }
+    .chat-toggle { background: none; border: 1px solid var(--border); color: var(--text-dim); font-size: 12px; padding: 6px 12px; cursor: pointer; font-family: inherit; transition: color 0.15s, border-color 0.15s; }
+    .chat-toggle:hover, .chat-toggle.open { color: var(--accent); border-color: var(--accent); }
+    .chat-box { display: none; margin-top: 12px; border-top: 1px solid var(--border); padding-top: 12px; }
+    .chat-box.open { display: block; }
+    .chat-msgs { max-height: 220px; overflow-y: auto; margin-bottom: 10px; display: flex; flex-direction: column; gap: 6px; }
+    .chat-msg { font-size: 13px; line-height: 1.4; }
+    .chat-msg .c-author { font-weight: 600; margin-right: 6px; }
+    .chat-msg.mine .c-author { color: var(--accent); }
+    .chat-msg .c-time { color: var(--text-dim); font-size: 11px; margin-left: 6px; }
+    .chat-input-row { display: flex; gap: 8px; }
+    .chat-input-row input { flex: 1; }
 
     /* ---------- Toasts ---------- */
     #toasts { position: fixed; top: 16px; right: 16px; display: flex; flex-direction: column; gap: 8px; z-index: 50; }
@@ -230,6 +241,9 @@
       function addGroupMember(groupId, userId) { return request('/groups/' + encodeURIComponent(groupId) + '/members', { method: 'POST', body: JSON.stringify({ userId: userId }) }); }
       function removeGroupMember(groupId, userId) { return request('/groups/' + encodeURIComponent(groupId) + '/members/' + encodeURIComponent(userId), { method: 'DELETE' }); }
       function deleteGroup(groupId) { return request('/groups/' + encodeURIComponent(groupId), { method: 'DELETE' }); }
+      function listGroupMessages(groupId) { return request('/groups/' + encodeURIComponent(groupId) + '/messages'); }
+      function sendGroupMessage(groupId, content) { return request('/groups/' + encodeURIComponent(groupId) + '/messages', { method: 'POST', body: JSON.stringify({ content: content }) }); }
+      var openChatGroupId = null;
       function logout() { accessToken = null; refreshToken = null; localStorage.removeItem('accessToken'); localStorage.removeItem('refreshToken'); }
 
       /* ---------- UI helpers ---------- */
@@ -386,6 +400,22 @@
 
       /* ---------- Groupes ---------- */
 
+      function loadChat(groupId, msgsEl) {
+        return listGroupMessages(groupId).then(function (messages) {
+          msgsEl.innerHTML = '';
+          messages.forEach(function (m) {
+            var div = document.createElement('div');
+            div.className = 'chat-msg' + (m.user_id === currentUserId ? ' mine' : '');
+            var author = document.createElement('span'); author.className = 'c-author'; author.textContent = m.username;
+            var time = document.createElement('span'); time.className = 'c-time';
+            time.textContent = new Date(m.created_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+            div.appendChild(author); div.appendChild(document.createTextNode(m.content)); div.appendChild(time);
+            msgsEl.appendChild(div);
+          });
+          msgsEl.scrollTop = msgsEl.scrollHeight;
+        }).catch(function () {});
+      }
+
       function refreshGroups() {
         return listGroups().then(function (groups) {
           setCount('badge-groups', groups.length);
@@ -405,14 +435,26 @@
             sub.textContent = g.members.length + ' membre' + (g.members.length > 1 ? 's' : '');
             left.appendChild(title); left.appendChild(sub);
             head.appendChild(left);
+            var headBtns = document.createElement('div'); headBtns.style.display = 'flex'; headBtns.style.gap = '8px';
+            var chatBtn = document.createElement('button'); chatBtn.className = 'chat-toggle'; chatBtn.textContent = 'Chat';
+            chatBtn.addEventListener('click', function () {
+              var box = card.querySelector('.chat-box');
+              var isOpen = box.classList.toggle('open');
+              chatBtn.classList.toggle('open', isOpen);
+              chatBtn.textContent = isOpen ? 'Fermer le chat' : 'Chat';
+              openChatGroupId = isOpen ? g.id : null;
+              if (isOpen) loadChat(g.id, box.querySelector('.chat-msgs'));
+            });
+            headBtns.appendChild(chatBtn);
             if (g.owner_id === currentUserId) {
               var del = document.createElement('button'); del.className = 'danger'; del.textContent = 'Supprimer';
               del.addEventListener('click', function () {
                 deleteGroup(g.id).then(function () { toast('Groupe supprimé', g.name); return refreshGroups(); })
                   .catch(function (e) { setMsg('groups-status', String(e), true); });
               });
-              head.appendChild(del);
+              headBtns.appendChild(del);
             }
+            head.appendChild(headBtns);
             card.appendChild(head);
 
             var stack = document.createElement('div'); stack.className = 'avatar-stack'; stack.style.margin = '12px 0';
@@ -458,6 +500,23 @@
               card.appendChild(addRow);
             }
             container.appendChild(card);
+
+            var chatBox = document.createElement('div'); chatBox.className = 'chat-box';
+            var msgs = document.createElement('div'); msgs.className = 'chat-msgs';
+            var inputRow = document.createElement('div'); inputRow.className = 'chat-input-row';
+            var input = document.createElement('input'); input.className = 'text'; input.placeholder = 'Écrire à ' + g.name + '…';
+            var send = document.createElement('button'); send.className = 'action'; send.style.padding = '8px 14px'; send.style.fontSize = '12px'; send.textContent = 'Envoyer';
+            function doSend() {
+              var text = input.value.trim();
+              if (!text) return;
+              sendGroupMessage(g.id, text).then(function () { input.value = ''; return loadChat(g.id, msgs); })
+                .catch(function (e) { setMsg('groups-status', String(e), true); });
+            }
+            send.addEventListener('click', doSend);
+            input.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') doSend(); });
+            inputRow.appendChild(input); inputRow.appendChild(send);
+            chatBox.appendChild(msgs); chatBox.appendChild(inputRow);
+            card.appendChild(chatBox);
           });
         }).catch(function (err) { setMsg('groups-status', String(err), true); });
       }
@@ -492,6 +551,14 @@
           refreshGroups();
         });
         socket.on('group:updated', function () { refreshGroups(); });
+        socket.on('group:message', function (p) {
+          if (p.groupId === openChatGroupId) {
+            var box = document.querySelector('.chat-box.open');
+            if (box) loadChat(p.groupId, box.querySelector('.chat-msgs'));
+          } else {
+            toast('Nouveau message', p.username + ' : ' + (p.content.length > 60 ? p.content.slice(0, 60) + '…' : p.content));
+          }
+        });
       }
 
       /* ---------- Auth ---------- */
