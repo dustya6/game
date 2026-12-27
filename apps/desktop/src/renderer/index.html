@@ -160,7 +160,8 @@
     .char-count { text-align: right; font-size: 11px; color: var(--text-dim); margin-top: 4px; }
     .char-count.over { color: var(--red); }
     .profile-meta { color: var(--text-dim); font-size: 13px; }
-    .avatar { border-radius: 50%; overflow: hidden; }
+    .avatar { border-radius: 0; overflow: hidden; }
+    #sidebar-avatar, .profile-avatar, .chat-msg .avatar, #view-friends .avatar { border-radius: 50%; }
     .crop-stage { position: relative; width: 260px; height: 260px; margin: 0 auto 14px; overflow: hidden; background: var(--bg); border: 1px solid var(--border); }
     .crop-stage img { position: absolute; cursor: grab; user-select: none; -webkit-user-drag: none; }
     .crop-ring { position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--accent); box-shadow: 0 0 0 9999px rgba(0,0,0,0.55); pointer-events: none; }
@@ -962,12 +963,14 @@
           img.onload = function () {
             cropState.img = img;
             cropState.scale = 1; cropState.x = 0; cropState.y = 0;
-            var stage = $('crop-stage');
-            cropState.base = Math.max(stage.clientWidth / img.width, stage.clientHeight / img.height);
-            applyCropTransform();
             $('crop-img').src = reader.result;
             $('crop-zoom').value = '1';
             $('crop-modal').classList.add('open');
+            requestAnimationFrame(function () {
+              var stage = $('crop-stage');
+              cropState.base = Math.max(stage.clientWidth / img.width, stage.clientHeight / img.height);
+              applyCropTransform();
+            });
           };
           img.src = reader.result;
         };
