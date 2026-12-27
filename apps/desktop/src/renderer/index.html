@@ -394,7 +394,7 @@
 
       function $(id) { return document.getElementById(id); }
       function log(msg) { console.log(msg); }
-      window.addEventListener('error', function (e) { var el = $('login-status'); if (el) el.textContent = 'Erreur JS : ' + e.message; log('JS-ERROR ' + e.message); });
+      window.addEventListener('error', function (e) { var el = $('login-status'); if (el) el.textContent = 'Erreur JS : ' + e.message; log('JS-ERROR ' + e.message + ' @ ' + (e.filename || '') + ':' + (e.lineno || '') + ' STACK=' + (e.error && e.error.stack ? e.error.stack.split('\n').slice(0,3).join(' | ') : '')); });
 
       function setTokens(t) {
         accessToken = t.accessToken; refreshToken = t.refreshToken;
@@ -902,7 +902,8 @@
         ev.target.value = '';
         if (!file || !selectedGroupId) return;
         if (file.size > 5 * 1024 * 1024) { toast('Photo trop lourde', 'Max 5 Mo'); return; }
-        uploadGroupPhoto(selectedGroupId, file).then(function () { toast('Photo du groupe mise à jour', ''); return refreshGroups(); });
+        if (!/^image\//.test(file.type)) { toast('Image requise', ''); return; }
+        openCrop(file, 'group');
       });
       $('gs-cancel').addEventListener('click', function () { $('group-settings-modal').classList.remove('open'); });
       $('gs-save').addEventListener('click', function () {
