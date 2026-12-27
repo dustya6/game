@@ -112,6 +112,8 @@
     #chat-input-row input { flex: 1; border: none; background: var(--bg-card); padding: 16px; font-size: 14px; }
     #chat-input-row input:focus { border: none; }
     #chat-send { border-radius: 0; padding: 0 22px; }
+    #chat-file-btn { border: none; background: var(--bg-card); color: var(--text-dim); font-size: 20px; font-weight: 600; width: 44px; cursor: pointer; font-family: inherit; transition: color 0.15s; }
+    #chat-file-btn:hover { color: var(--accent); }
     .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.55); display: none; align-items: center; justify-content: center; z-index: 100; }
     .modal-overlay.open { display: flex; }
     .modal { background: var(--bg-panel); border: 1px solid var(--border); padding: 22px; width: 360px; }
@@ -190,7 +192,9 @@
             <div class="chat-msgs" id="chat-msgs"></div>
             <div id="chat-input-row" style="display:none">
               <input id="chat-input" class="text" type="text" placeholder="Écrire un message…" />
-              <button id="chat-send" class="action" type="button" style="padding:10px 16px">Envoyer</button>
+              <button id="chat-file-btn" type="button" title="Envoyer un fichier (max 10 Mo)">+</button>
+              <input type="file" id="chat-file" style="display:none" />
+              <button id="chat-send" class="action" type="button">Envoyer</button>
             </div>
           </div>
         </div>

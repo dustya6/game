@@ -1,4 +1,8 @@
-import { Body, Controller, Delete, Get, Param, Post, Req, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, Get, Param, Post, Req, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { diskStorage } from 'multer';
+import { extname, join } from 'path';
+import { randomUUID } from 'crypto';
 import { Request } from 'express';
 import { JwtAuthGuard, JwtPayload } from '../auth/jwt-auth.guard';
 import { AddMemberDto, CreateGroupDto } from './dto/group.dto';
@@ -42,6 +46,29 @@ export class GroupsController {
   @Post(':id/messages')
   sendMessage(@Req() req: Request & { user: JwtPayload }, @Param('id') id: string, @Body() dto: { content: string }) {
     return this.groupsService.addMessage(id, req.user.sub, dto.content ?? '');
+  }
+
+  @Post(':id/messages/file')
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: { fileSize: 10 * 1024 * 1024 },
+      storage: diskStorage({
+        destination: join(__dirname, '..', '..', '..', 'uploads'),
+        filename: (_req, file, cb) => cb(null, randomUUID() + extname(file.originalname)),
+      }),
+    }),
+  )
+  async uploadFile(
+    @Req() req: Request & { user: JwtPayload },
+    @Param('id') id: string,
+    @UploadedFile() file: Express.Multer.File,
+  ) {
+    if (!file) {
+      throw new BadRequestException('Fichier manquant ou trop gros (max 10 Mo)');
+    }
+    const url = `/uploads/${file.filename}`;
+    await this.groupsService.addFileMessage(id, req.user.sub, url, file.originalname);
+    return { url, name: file.originalname };
   }
 
   @Delete(':id')

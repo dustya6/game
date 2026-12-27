@@ -102,17 +102,18 @@ export class GroupsService {
   }
 
   async listMessages(groupId: string, userId: string): Promise<
-    { id: string; content: string; created_at: string; user_id: string; username: string }[]
+    { id: string; content: string; created_at: string; user_id: string; username: string; file_url: string | null; file_name: string | null }[]
   > {
     await this.assertMember(userId, groupId);
     const result = await this.db.query(
-      `SELECT m.id, m.content, m.created_at, m.user_id, u.username
+      `SELECT m.id, m.content, m.created_at, m.user_id, m.file_url, m.file_name, u.username
        FROM group_messages m JOIN users u ON u.id = m.user_id
        WHERE m.group_id = $1 ORDER BY m.created_at ASC LIMIT 200`,
       [groupId],
     );
     return result.rows.map((r) => ({
       id: r.id, content: r.content, created_at: String(r.created_at), user_id: r.user_id, username: r.username,
+      file_url: r.file_url ?? null, file_name: r.file_name ?? null,
     }));
   }
 
@@ -134,6 +135,28 @@ export class GroupsService {
         groupId,
         username: me.rows[0]?.username,
         content: trimmed,
+      });
+    }
+  }
+
+  async addFileMessage(groupId: string, userId: string, fileUrl: string, fileName: string): Promise<void> {
+    await this.assertMember(userId, groupId);
+    await this.db.query(
+      'INSERT INTO group_messages (group_id, user_id, content, file_url, file_name) VALUES ($1, $2, $3, $4, $5)',
+      [groupId, userId, fileName, fileUrl, fileName],
+    );
+    const members = await this.db.query<{ user_id: string }>(
+      'SELECT user_id FROM group_members WHERE group_id = $1',
+      [groupId],
+    );
+    const me = await this.db.query<{ username: string }>('SELECT username FROM users WHERE id = $1', [userId]);
+    for (const m of members.rows) {
+      this.realtime.emitToUser(m.user_id, 'group:message', {
+        groupId,
+        username: me.rows[0]?.username,
+        content: '',
+        fileUrl,
+        fileName,
       });
     }
   }
