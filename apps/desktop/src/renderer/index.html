@@ -277,7 +277,6 @@
         <div class="profile-wrap">
           <div class="profile-head">
             <span class="avatar profile-avatar" id="profile-avatar" title="Changer la photo"></span>
-            <input type="file" id="avatar-file" accept="image/png,image/jpeg,image/gif,image/webp" style="position:absolute; left:-9999px; width:1px; height:1px; opacity:0;" />
             <div>
               <div class="card-title" id="profile-name" style="font-size:17px"></div>
               <div class="profile-meta" id="profile-email"></div>
@@ -347,6 +346,7 @@
     </div>
   </div>
 
+  <input type="file" id="avatar-file" accept="image/png,image/jpeg,image/gif,image/webp" style="position:fixed; left:-9999px; top:0; width:1px; height:1px; opacity:0;" />
   <div class="lightbox" id="lightbox"></div>
 
   <div class="modal-overlay" id="group-settings-modal">
@@ -644,6 +644,7 @@
         $('chat-actions').innerHTML = '';
         $('chat-msgs').innerHTML = '<div class="empty" style="border:none">Crée ou rejoins un groupe pour discuter</div>';
         $('chat-input-row').style.display = 'none';
+        renderMembersPanel(null);
       }
 
       function selectGroup(id) {
@@ -681,6 +682,7 @@
           actions.appendChild(sel); actions.appendChild(addBtn); actions.appendChild(del);
         }
         $('chat-input-row').style.display = 'flex';
+        renderMembersPanel(g);
         loadChat(g.id);
       }
 
