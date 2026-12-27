@@ -315,6 +315,28 @@
           <ul id="user-games" class="list"></ul>
         </div>
       </section>
+      <section id="view-gsettings" class="view">
+        <div class="page-head">
+          <div style="display:flex; align-items:center; gap:14px">
+            <button class="ghost" id="gs-back" type="button">← Retour</button>
+            <div>
+              <h2 id="gs-title">Réglages du groupe</h2>
+              <p class="view-sub">Infos et membres du groupe</p>
+            </div>
+          </div>
+        </div>
+        <div class="profile-wrap" style="max-width:520px">
+          <label id="gs-photo" class="gs-photo" for="gs-photo-file" title="Changer la photo du groupe"></label>
+          <input type="file" id="gs-photo-file" accept="image/*" style="position:fixed; left:-9999px; width:1px; height:1px; opacity:0;" />
+          <div class="field"><label>Nom du groupe</label><input id="gs-name" class="text" type="text" maxlength="40" /></div>
+          <div class="field"><label>Membres</label><div id="gs-members" style="max-height:300px; overflow-y:auto"></div></div>
+          <div style="display:flex; gap:10px">
+            <button class="action" id="gs-save" type="button">Enregistrer</button>
+            <button class="danger" id="gs-delete" type="button" style="padding:10px 16px; font-size:13px">Supprimer le groupe</button>
+          </div>
+          <div id="gs-status" class="msg"></div>
+        </div>
+      </section>
     </main>
   </div>
 
@@ -349,20 +371,6 @@
   <input type="file" id="avatar-file" accept="image/png,image/jpeg,image/gif,image/webp" style="position:fixed; left:-9999px; top:0; width:1px; height:1px; opacity:0;" />
   <div class="lightbox" id="lightbox"></div>
 
-  <div class="modal-overlay" id="group-settings-modal">
-    <div class="modal" style="width:420px">
-      <h3 id="gs-title">Réglages du groupe</h3>
-      <label id="gs-photo" class="gs-photo" for="gs-photo-file" title="Changer la photo du groupe"></label>
-      <input type="file" id="gs-photo-file" accept="image/*" style="position:absolute; left:-9999px; width:1px; height:1px; opacity:0;" />
-      <div class="field"><label>Nom du groupe</label><input id="gs-name" class="text" type="text" maxlength="40" /></div>
-      <div class="field"><label>Membres</label><div id="gs-members" style="max-height:200px; overflow-y:auto"></div></div>
-      <div class="modal-btns">
-        <button class="danger" id="gs-delete" type="button" style="margin-right:auto">Supprimer</button>
-        <button class="ghost" id="gs-cancel" type="button">Fermer</button>
-        <button class="action" id="gs-save" type="button">Enregistrer</button>
-      </div>
-    </div>
-  </div>
 
   <div id="toasts"></div>
 
@@ -891,8 +899,9 @@
           row.addEventListener('click', function (e) { if (e.target.tagName !== 'BUTTON') showUserProfile(m.id); });
           box.appendChild(row);
         });
-        $('group-settings-modal').classList.add('open');
+        showView('gsettings');
       }
+      $('gs-back').addEventListener('click', function () { showView('groups'); });
       $('chat-title').addEventListener('click', function () {
         var g = groupsCache.find(function (x) { return x.id === selectedGroupId; });
         if (g) openGroupSettings(g);
@@ -906,19 +915,18 @@
         if (!/^image\//.test(file.type)) { toast('Image requise', ''); return; }
         openCrop(file, 'group');
       });
-      $('gs-cancel').addEventListener('click', function () { $('group-settings-modal').classList.remove('open'); });
       $('gs-save').addEventListener('click', function () {
         var name = $('gs-name').value.trim();
         if (!name || !selectedGroupId) return;
         updateGroup(selectedGroupId, name).then(function () {
-          $('group-settings-modal').classList.remove('open');
+          showView('groups');
           toast('Groupe renommé', name);
           refreshGroups();
         }).catch(function (e) { toast('Erreur', String(e)); });
       });
       $('gs-delete').addEventListener('click', function () {
         if (!selectedGroupId) return;
-        deleteGroup(selectedGroupId).then(function () { selectedGroupId = null; $('group-settings-modal').classList.remove('open'); toast('Groupe supprimé', ''); return refreshGroups(); });
+        deleteGroup(selectedGroupId).then(function () { selectedGroupId = null; showView('groups'); toast('Groupe supprimé', ''); return refreshGroups(); });
       });
 
       function createPoll(groupId, question, options) { return request('/groups/' + encodeURIComponent(groupId) + '/polls', { method: 'POST', body: JSON.stringify({ question: question, options: options }) }); }
