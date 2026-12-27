@@ -676,6 +676,18 @@
         }
       }
 
+      var lightbox = $('lightbox');
+      lightbox.addEventListener('click', function () { lightbox.classList.remove('open'); lightbox.innerHTML = ''; });
+      function openLightbox(url, kind) {
+        log('openLightbox ' + kind + ' ' + url);
+        lightbox.innerHTML = '';
+        var el = document.createElement(kind === 'video' ? 'video' : 'img');
+        el.src = url;
+        if (kind === 'video') el.controls = true;
+        lightbox.appendChild(el);
+        lightbox.classList.add('open');
+      }
+
       function loadChat(groupId) {
         var msgsEl = $('chat-msgs');
         return Promise.all([listGroupMessages(groupId), listGroupPolls(groupId)]).then(function (results) {
@@ -706,10 +718,12 @@
               if (kind === 'image') {
                 var img = document.createElement('img');
                 img.className = 'chat-media'; img.src = url; img.alt = m.file_name;
+                img.addEventListener('click', function () { log('CLICK media image ' + url); openLightbox(url, 'image'); });
                 body.appendChild(img);
               } else if (kind === 'video') {
                 var vid = document.createElement('video');
                 vid.className = 'chat-media'; vid.src = url; vid.controls = true;
+                vid.addEventListener('click', function () { openLightbox(url, 'video'); });
                 body.appendChild(vid);
               } else {
                 var link = document.createElement('a');
