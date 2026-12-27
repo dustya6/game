@@ -93,8 +93,8 @@
     .chat-toggle:hover, .chat-toggle.open { color: var(--accent); border-color: var(--accent); }
     .chat-box { display: none; margin-top: 12px; border-top: 1px solid var(--border); padding-top: 12px; }
     .chat-box.open { display: block; }
-    .chat-msg { font-size: 13px; line-height: 1.4; }
-    .chat-msg .c-author { font-weight: 600; margin-right: 6px; }
+    .chat-msg { font-size: 13px; line-height: 1.4; color: #c6cad6; }
+    .chat-msg .c-author { font-weight: 700; margin-right: 6px; font-size: 13px; }
     .chat-msg.mine .c-author { color: var(--accent); }
     .chat-msg .c-time { color: var(--text-dim); font-size: 11px; margin-left: 6px; }
     .chat-input-row { display: flex; gap: 8px; }
@@ -709,6 +709,7 @@
             div.appendChild(avEl);
             var body = document.createElement('div');
             var author = document.createElement('span'); author.className = 'c-author'; author.textContent = m.username;
+            author.style.color = 'hsl(' + hueFromId(m.user_id) + ', 72%, 68%)';
             var time = document.createElement('span'); time.className = 'c-time';
             time.textContent = new Date(m.created_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
             body.appendChild(author);
