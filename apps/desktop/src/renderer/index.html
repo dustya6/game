@@ -858,8 +858,15 @@
         $('gs-name').value = g.name;
         $('gs-name').disabled = !isOwner;
         var photo = $('gs-photo');
-        if (g.photo_url) { photo.src = WS_URL + g.photo_url; photo.style.display = 'block'; }
-        else { photo.style.display = 'none'; }
+        if (g.photo_url) {
+          photo.style.backgroundImage = 'url(' + WS_URL + g.photo_url + ')';
+          photo.textContent = '';
+          photo.style.borderStyle = 'solid';
+        } else {
+          photo.style.backgroundImage = '';
+          photo.textContent = '+';
+          photo.style.borderStyle = 'dashed';
+        }
         photo.style.cursor = isOwner ? 'pointer' : 'default';
         $('gs-save').style.display = isOwner ? '' : 'none';
         $('gs-delete').style.display = isOwner ? '' : 'none';
@@ -1154,11 +1161,12 @@
         if (!file) return;
         if (file.size > 5 * 1024 * 1024) { toast('Photo trop lourde', 'Max 5 Mo'); return; }
         if (!/^image\//.test(file.type)) { toast('Image requise', ''); return; }
-        openCrop(file);
+        openCrop(file, 'avatar');
       });
 
-      var cropState = { img: null, base: 1, scale: 1, x: 0, y: 0, dragging: false, sx: 0, sy: 0 };
-      function openCrop(file) {
+      var cropState = { img: null, base: 1, scale: 1, x: 0, y: 0, dragging: false, sx: 0, sy: 0, target: 'avatar' };
+      function openCrop(file, target) {
+        cropState.target = target || 'avatar';
         var reader = new FileReader();
         reader.onload = function () {
           var img = new Image();
@@ -1209,13 +1217,19 @@
         canvas.toBlob(function (blob) {
           $('crop-modal').classList.remove('open');
           if (!blob) return;
-          uploadAvatar(new File([blob], 'avatar.png', { type: 'image/png' })).then(function (me) {
-            toast('Photo mise à jour', '');
-            refreshSidebarAvatar(me);
-            refreshFriends();
-            if (selectedGroupId) loadChat(selectedGroupId);
-            return loadProfile();
-          }).catch(function (e) { toast('Erreur', String(e)); });
+          var f = new File([blob], 'photo.png', { type: 'image/png' });
+          if (cropState.target === 'group') {
+            uploadGroupPhoto(selectedGroupId, f).then(function () { toast('Photo du groupe mise à jour', ''); return refreshGroups(); })
+              .catch(function (e) { toast('Erreur', String(e)); });
+          } else {
+            uploadAvatar(f).then(function (me) {
+              toast('Photo mise à jour', '');
+              refreshSidebarAvatar(me);
+              refreshFriends();
+              if (selectedGroupId) loadChat(selectedGroupId);
+              return loadProfile();
+            }).catch(function (e) { toast('Erreur', String(e)); });
+          }
         }, 'image/png');
       });
       $('profile-bio').addEventListener('input', function () {
