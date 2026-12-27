@@ -87,7 +87,7 @@ export class TournamentsService {
     );
     if (!t.rows[0]) throw new NotFoundException('Tournoi introuvable');
     const row = t.rows[0];
-    const players = await this.db.query(
+    const players = await this.db.query<{ id: string; username: string; avatar_url: string | null }>(
       `SELECT u.id, u.username, u.avatar_url FROM tournament_players tp JOIN users u ON u.id = tp.user_id
        WHERE tp.tournament_id = $1 ORDER BY tp.seed`,
       [id],
