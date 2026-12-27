@@ -193,7 +193,7 @@
             <div id="chat-input-row" style="display:none">
               <input id="chat-input" class="text" type="text" placeholder="Écrire un message…" />
               <button id="chat-file-btn" type="button" title="Envoyer un fichier (max 10 Mo)">+</button>
-              <input type="file" id="chat-file" style="display:none" />
+              <input type="file" id="chat-file" style="position:absolute; left:-9999px; top:0; width:1px; height:1px; opacity:0;" />
               <button id="chat-send" class="action" type="button">Envoyer</button>
             </div>
           </div>
@@ -540,7 +540,18 @@
             var author = document.createElement('span'); author.className = 'c-author'; author.textContent = m.username;
             var time = document.createElement('span'); time.className = 'c-time';
             time.textContent = new Date(m.created_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-            div.appendChild(author); div.appendChild(document.createTextNode(m.content)); div.appendChild(time);
+            div.appendChild(author);
+            if (m.file_url) {
+              var link = document.createElement('a');
+              link.href = WS_URL + m.file_url;
+              link.target = '_blank';
+              link.style.color = 'var(--accent)';
+              link.textContent = 'Fichier : ' + (m.file_name || 'fichier');
+              div.appendChild(link);
+            } else {
+              div.appendChild(document.createTextNode(m.content));
+            }
+            div.appendChild(time);
             msgsEl.appendChild(div);
           });
           msgsEl.scrollTop = msgsEl.scrollHeight;
@@ -557,6 +568,28 @@
       }
       $('chat-send').addEventListener('click', sendChat);
       $('chat-input').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') sendChat(); });
+
+      var MAX_FILE_SIZE = 10 * 1024 * 1024;
+      $('chat-file-btn').addEventListener('click', function () { log('CLICK file-btn'); $('chat-file').click(); });
+      $('chat-file').addEventListener('change', function (ev) {
+        var file = ev.target.files && ev.target.files[0];
+        ev.target.value = '';
+        if (!file || !selectedGroupId) return;
+        if (file.size > MAX_FILE_SIZE) {
+          toast('Fichier trop gros', file.name + ' dépasse 10 Mo');
+          return;
+        }
+        var fd = new FormData();
+        fd.append('file', file);
+        fetch(BASE_URL + '/groups/' + encodeURIComponent(selectedGroupId) + '/messages/file', {
+          method: 'POST',
+          headers: accessToken ? { Authorization: 'Bearer ' + accessToken } : {},
+          body: fd,
+        }).then(function (res) {
+          if (!res.ok) throw new Error('Envoi échoué (max 10 Mo)');
+          return loadChat(selectedGroupId);
+        }).catch(function (e) { toast('Erreur', String(e)); });
+      });
 
       function renderModalFriends(filter) {
         var box = $('modal-friends'); box.innerHTML = '';
@@ -627,7 +660,7 @@
           if (p.groupId === selectedGroupId) {
             loadChat(p.groupId);
           } else {
-            toast('Nouveau message', p.username + ' : ' + (p.content.length > 60 ? p.content.slice(0, 60) + '…' : p.content));
+            toast('Nouveau message', p.username + (p.fileName ? ' a envoyé ' + p.fileName : ' : ' + (p.content || '').slice(0, 60)));
           }
         });
       }
