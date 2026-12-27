@@ -39,9 +39,10 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
   handleDisconnect(client: Socket): void {
     const userId = client.data.userId as string | undefined;
     if (!userId) return;
-    void this.db
+    this.db
       .query("UPDATE users SET status = 'offline', updated_at = now() WHERE id = $1", [userId])
-      .then(() => this.broadcastPresence(userId, 'offline'));
+      .then(() => this.broadcastPresence(userId, 'offline'))
+      .catch((err) => console.error('presence offline failed:', err.message));
   }
 
   @SubscribeMessage('presence:update')
