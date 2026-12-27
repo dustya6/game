@@ -1220,18 +1220,25 @@
           $('crop-modal').classList.remove('open');
           if (!blob) return;
           var f = new File([blob], 'photo.png', { type: 'image/png' });
+          var reader = new FileReader();
+          reader.onload = function () {
+            if (cropState.target === 'group') {
+              var gs = $('gs-photo');
+              gs.style.backgroundImage = 'url(' + reader.result + ')';
+              gs.textContent = '';
+              gs.style.borderStyle = 'solid';
+            } else {
+              var pa = $('profile-avatar');
+              pa.style.backgroundImage = 'url(' + reader.result + ')';
+              pa.style.backgroundSize = 'cover';
+              pa.textContent = '';
+            }
+          };
+          reader.readAsDataURL(blob);
           if (cropState.target === 'group') {
-            var gs = $('gs-photo');
-            gs.style.backgroundImage = 'url(' + URL.createObjectURL(blob) + ')';
-            gs.textContent = '';
-            gs.style.borderStyle = 'solid';
             uploadGroupPhoto(selectedGroupId, f).then(function () { toast('Photo du groupe mise à jour', ''); return refreshGroups(); })
               .catch(function (e) { toast('Erreur', String(e)); });
           } else {
-            var pa = $('profile-avatar');
-            pa.style.backgroundImage = 'url(' + URL.createObjectURL(blob) + ')';
-            pa.style.backgroundSize = 'cover';
-            pa.textContent = '';
             uploadAvatar(f).then(function (me) {
               toast('Photo mise à jour', '');
               refreshSidebarAvatar(me);
