@@ -117,7 +117,7 @@
     .crown { color: var(--orange); flex-shrink: 0; }
     #chat-title { cursor: pointer; }
     #chat-title:hover { color: var(--accent); }
-    .gs-photo { width: 72px; height: 72px; object-fit: cover; border: 1px solid var(--border); cursor: pointer; display: block; margin-bottom: 14px; }
+    .gs-photo { width: 72px; height: 72px; border: 1px dashed var(--border); cursor: pointer; display: flex; align-items: center; justify-content: center; color: var(--text-dim); font-size: 24px; margin-bottom: 14px; background-size: cover; background-position: center; }
     .group-thumb { width: 26px; height: 26px; object-fit: cover; border: 1px solid var(--border); flex-shrink: 0; }
     #chat-input-row { display: flex; gap: 0; padding: 0; border-top: 1px solid var(--border); align-items: stretch; }
     #chat-input-row input { flex: 1; border: none; background: var(--bg-card); padding: 16px; font-size: 14px; }
@@ -352,7 +352,7 @@
   <div class="modal-overlay" id="group-settings-modal">
     <div class="modal" style="width:420px">
       <h3 id="gs-title">Réglages du groupe</h3>
-      <img id="gs-photo" class="gs-photo" alt="" style="display:none" />
+      <div id="gs-photo" class="gs-photo" title="Changer la photo du groupe"></div>
       <input type="file" id="gs-photo-file" accept="image/*" style="position:absolute; left:-9999px; width:1px; height:1px; opacity:0;" />
       <div class="field"><label>Nom du groupe</label><input id="gs-name" class="text" type="text" maxlength="40" /></div>
       <div class="field"><label>Membres</label><div id="gs-members" style="max-height:200px; overflow-y:auto"></div></div>
@@ -1209,8 +1209,11 @@
         canvas.toBlob(function (blob) {
           $('crop-modal').classList.remove('open');
           if (!blob) return;
-          uploadAvatar(new File([blob], 'avatar.png', { type: 'image/png' })).then(function () {
+          uploadAvatar(new File([blob], 'avatar.png', { type: 'image/png' })).then(function (me) {
             toast('Photo mise à jour', '');
+            refreshSidebarAvatar(me);
+            refreshFriends();
+            if (selectedGroupId) loadChat(selectedGroupId);
             return loadProfile();
           }).catch(function (e) { toast('Erreur', String(e)); });
         }, 'image/png');
