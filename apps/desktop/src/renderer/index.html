@@ -110,6 +110,15 @@
     .chat-actions { display: flex; gap: 8px; align-items: center; }
     .chat-msgs { flex: 1; overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
     .chat-msgs > :first-child { margin-top: auto; }
+    .members-col { width: 200px; flex-shrink: 0; border-left: 1px solid var(--border); padding: 14px 12px; overflow-y: auto; }
+    .members-col h4 { margin: 0 0 10px; font-size: 12px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.6px; }
+    .member-row { display: flex; align-items: center; gap: 8px; padding: 7px 6px; cursor: pointer; font-size: 13px; }
+    .member-row:hover { background: var(--bg-card); }
+    .crown { color: var(--orange); flex-shrink: 0; }
+    #chat-title { cursor: pointer; }
+    #chat-title:hover { color: var(--accent); }
+    .gs-photo { width: 72px; height: 72px; object-fit: cover; border: 1px solid var(--border); cursor: pointer; display: block; margin-bottom: 14px; }
+    .group-thumb { width: 26px; height: 26px; object-fit: cover; border: 1px solid var(--border); flex-shrink: 0; }
     #chat-input-row { display: flex; gap: 0; padding: 0; border-top: 1px solid var(--border); align-items: stretch; }
     #chat-input-row input { flex: 1; border: none; background: var(--bg-card); padding: 16px; font-size: 14px; }
     #chat-input-row input:focus { border: none; }
@@ -220,7 +229,7 @@
           <div class="chat-col">
             <div class="chat-header">
               <div>
-                <div class="card-title" id="chat-title">Sélectionne un groupe</div>
+                <div class="card-title" id="chat-title" title="Réglages du groupe">Sélectionne un groupe</div>
                 <div class="card-sub" id="chat-sub"></div>
               </div>
               <div class="chat-actions" id="chat-actions"></div>
@@ -238,6 +247,10 @@
               <input type="file" id="chat-file" style="position:absolute; left:-9999px; top:0; width:1px; height:1px; opacity:0;" />
               <button id="chat-send" class="action" type="button">Envoyer</button>
             </div>
+          </div>
+          <div class="members-col" id="members-col" style="display:none">
+            <h4>Membres</h4>
+            <div id="members-list"></div>
           </div>
         </div>
       </section>
@@ -335,6 +348,21 @@
   </div>
 
   <div class="lightbox" id="lightbox"></div>
+
+  <div class="modal-overlay" id="group-settings-modal">
+    <div class="modal" style="width:420px">
+      <h3 id="gs-title">Réglages du groupe</h3>
+      <img id="gs-photo" class="gs-photo" alt="" style="display:none" />
+      <input type="file" id="gs-photo-file" accept="image/*" style="position:absolute; left:-9999px; width:1px; height:1px; opacity:0;" />
+      <div class="field"><label>Nom du groupe</label><input id="gs-name" class="text" type="text" maxlength="40" /></div>
+      <div class="field"><label>Membres</label><div id="gs-members" style="max-height:200px; overflow-y:auto"></div></div>
+      <div class="modal-btns">
+        <button class="danger" id="gs-delete" type="button" style="margin-right:auto">Supprimer</button>
+        <button class="ghost" id="gs-cancel" type="button">Fermer</button>
+        <button class="action" id="gs-save" type="button">Enregistrer</button>
+      </div>
+    </div>
+  </div>
 
   <div id="toasts"></div>
 
@@ -581,10 +609,18 @@
           groups.forEach(function (g) {
             var item = document.createElement('div');
             item.className = 'group-item' + (g.id === selectedGroupId ? ' selected' : '');
-            var av = document.createElement('span');
-            av.className = 'avatar sm';
-            av.style.background = 'hsl(' + hueFromId(g.id) + ', 45%, 45%)';
-            av.textContent = g.name.charAt(0).toUpperCase();
+            if (g.photo_url) {
+              var thumb = document.createElement('img');
+              thumb.className = 'group-thumb';
+              thumb.src = WS_URL + g.photo_url;
+              item.appendChild(thumb);
+            } else {
+              var av = document.createElement('span');
+              av.className = 'avatar sm';
+              av.style.background = 'hsl(' + hueFromId(g.id) + ', 45%, 45%)';
+              av.textContent = g.name.charAt(0).toUpperCase();
+              item.appendChild(av);
+            }
             var name = document.createElement('span');
             name.style.fontSize = '13px'; name.style.fontWeight = '600'; name.style.flex = '1';
             name.style.overflow = 'hidden'; name.style.textOverflow = 'ellipsis'; name.style.whiteSpace = 'nowrap';
@@ -750,6 +786,7 @@
         card.appendChild(avatarImg(p.avatar_url, p.username, p.user_id));
         var pbody = document.createElement('div'); pbody.style.flex = '1';
         var author = document.createElement('span'); author.className = 'c-author'; author.textContent = p.username;
+        author.style.color = 'hsl(' + hueFromId(p.user_id || p.username) + ', 72%, 68%)';
         var q = document.createElement('div'); q.className = 'poll-q'; q.style.marginTop = '4px'; q.textContent = p.question;
         pbody.appendChild(author); pbody.appendChild(q);
         var box = document.createElement('div'); box.className = 'poll-card';
@@ -787,6 +824,92 @@
       $('chat-input').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') sendChat(); });
 
       function listGroupPolls(groupId) { return request('/groups/' + encodeURIComponent(groupId) + '/polls'); }
+      function updateGroup(groupId, name) { return request('/groups/' + encodeURIComponent(groupId), { method: 'PATCH', body: JSON.stringify({ name: name }) }); }
+      function uploadGroupPhoto(groupId, file) {
+        var fd = new FormData();
+        fd.append('file', file);
+        return fetch(BASE_URL + '/groups/' + encodeURIComponent(groupId) + '/photo', { method: 'POST', headers: accessToken ? { Authorization: 'Bearer ' + accessToken } : {}, body: fd })
+          .then(function (res) { if (!res.ok) throw new Error('Upload photo échoué'); return res.json(); });
+      }
+
+      var CROWN = '<svg class="crown" viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M3 8l4 4 5-6 5 6 4-4v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></svg>';
+
+      function renderMembersPanel(g) {
+        var col = $('members-col');
+        if (!g) { col.style.display = 'none'; return; }
+        col.style.display = 'block';
+        var list = $('members-list'); list.innerHTML = '';
+        g.members.forEach(function (m) {
+          var row = document.createElement('div'); row.className = 'member-row';
+          row.appendChild(avatarImg(m.avatar_url, m.username, m.id));
+          var name = document.createElement('span'); name.textContent = m.username; name.style.flex = '1';
+          row.appendChild(name);
+          if (m.id === g.owner_id) row.insertAdjacentHTML('beforeend', CROWN);
+          row.addEventListener('click', function () { showUserProfile(m.id); });
+          list.appendChild(row);
+        });
+      }
+
+      function openGroupSettings(g) {
+        var isOwner = g.owner_id === currentUserId;
+        $('gs-title').textContent = g.name;
+        $('gs-name').value = g.name;
+        $('gs-name').disabled = !isOwner;
+        var photo = $('gs-photo');
+        if (g.photo_url) { photo.src = WS_URL + g.photo_url; photo.style.display = 'block'; }
+        else { photo.style.display = 'none'; }
+        photo.style.cursor = isOwner ? 'pointer' : 'default';
+        $('gs-save').style.display = isOwner ? '' : 'none';
+        $('gs-delete').style.display = isOwner ? '' : 'none';
+        var box = $('gs-members'); box.innerHTML = '';
+        g.members.forEach(function (m) {
+          var row = document.createElement('div'); row.className = 'member-row';
+          row.appendChild(avatarImg(m.avatar_url, m.username, m.id));
+          var name = document.createElement('span'); name.textContent = m.username; name.style.flex = '1';
+          row.appendChild(name);
+          if (m.id === g.owner_id) { row.insertAdjacentHTML('beforeend', CROWN); }
+          if (isOwner && m.id !== currentUserId) {
+            var kick = document.createElement('button'); kick.className = 'danger'; kick.textContent = 'Exclure';
+            kick.addEventListener('click', function () {
+              removeGroupMember(g.id, m.id).then(function () { toast('Membre exclu', m.username); openGroupSettings(groupsCache.find(function (x) { return x.id === g.id; }) || g); refreshGroups(); });
+            });
+            row.appendChild(kick);
+          }
+          row.addEventListener('click', function (e) { if (e.target.tagName !== 'BUTTON') showUserProfile(m.id); });
+          box.appendChild(row);
+        });
+        $('group-settings-modal').classList.add('open');
+      }
+      $('chat-title').addEventListener('click', function () {
+        var g = groupsCache.find(function (x) { return x.id === selectedGroupId; });
+        if (g) openGroupSettings(g);
+      });
+      $('gs-photo').addEventListener('click', function () {
+        var g = groupsCache.find(function (x) { return x.id === selectedGroupId; });
+        if (g && g.owner_id === currentUserId) $('gs-photo-file').click();
+      });
+      $('gs-photo-file').addEventListener('change', function (ev) {
+        var file = ev.target.files && ev.target.files[0];
+        ev.target.value = '';
+        if (!file || !selectedGroupId) return;
+        if (file.size > 5 * 1024 * 1024) { toast('Photo trop lourde', 'Max 5 Mo'); return; }
+        uploadGroupPhoto(selectedGroupId, file).then(function () { toast('Photo du groupe mise à jour', ''); return refreshGroups(); });
+      });
+      $('gs-cancel').addEventListener('click', function () { $('group-settings-modal').classList.remove('open'); });
+      $('gs-save').addEventListener('click', function () {
+        var name = $('gs-name').value.trim();
+        if (!name || !selectedGroupId) return;
+        updateGroup(selectedGroupId, name).then(function () {
+          $('group-settings-modal').classList.remove('open');
+          toast('Groupe renommé', name);
+          refreshGroups();
+        }).catch(function (e) { toast('Erreur', String(e)); });
+      });
+      $('gs-delete').addEventListener('click', function () {
+        if (!selectedGroupId) return;
+        deleteGroup(selectedGroupId).then(function () { selectedGroupId = null; $('group-settings-modal').classList.remove('open'); toast('Groupe supprimé', ''); return refreshGroups(); });
+      });
+
       function createPoll(groupId, question, options) { return request('/groups/' + encodeURIComponent(groupId) + '/polls', { method: 'POST', body: JSON.stringify({ question: question, options: options }) }); }
       function votePoll(pollId, optionId) { return request('/groups/polls/' + encodeURIComponent(pollId) + '/vote', { method: 'POST', body: JSON.stringify({ optionId: optionId }) }); }
 

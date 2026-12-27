@@ -1,5 +1,4 @@
-import { BadRequestException, Body, Controller, Delete, Get, Param, Post, Req, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
-import { FileInterceptor } from '@nestjs/platform-express';
+import { BadRequestException, Body, Controller, Delete, Get, Param, Patch, Post, Req, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';import { FileInterceptor } from '@nestjs/platform-express';
 import { diskStorage } from 'multer';
 import { extname, join } from 'path';
 import { randomUUID } from 'crypto';
@@ -36,6 +35,31 @@ export class GroupsController {
   @Delete(':id/members/:userId')
   removeMember(@Req() req: Request & { user: JwtPayload }, @Param('id') id: string, @Param('userId') userId: string) {
     return this.groupsService.removeMember(req.user.sub, id, userId);
+  }
+
+  @Patch(':id')
+  update(@Req() req: Request & { user: JwtPayload }, @Param('id') id: string, @Body() dto: { name?: string }) {
+    return this.groupsService.updateGroup(req.user.sub, id, dto.name);
+  }
+
+  @Post(':id/photo')
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: { fileSize: 5 * 1024 * 1024 },
+      fileFilter: (_req, file, cb) => {
+        cb(null, ['.png', '.jpg', '.jpeg', '.gif', '.webp'].includes(extname(file.originalname).toLowerCase()));
+      },
+      storage: diskStorage({
+        destination: join(__dirname, '..', '..', '..', 'uploads'),
+        filename: (_req, file, cb) => cb(null, randomUUID() + extname(file.originalname).toLowerCase()),
+      }),
+    }),
+  )
+  async uploadGroupPhoto(@Req() req: Request & { user: JwtPayload }, @Param('id') id: string, @UploadedFile() file: Express.Multer.File) {
+    if (!file) {
+      throw new BadRequestException('Image requise (max 5 Mo)');
+    }
+    return this.groupsService.setGroupPhoto(req.user.sub, id, `/uploads/${file.filename}`);
   }
 
   @Post('polls/:pollId/vote')

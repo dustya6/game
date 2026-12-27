@@ -11,11 +11,12 @@ interface GroupRow {
   id: string;
   name: string;
   owner_id: string;
+  photo_url: string | null;
   created_at: Date | string;
 }
 
 export interface GroupWithMembers extends GroupRow {
-  members: { id: string; username: string }[];
+  members: { id: string; username: string; avatar_url?: string | null }[];
 }
 
 @Injectable()
@@ -44,15 +45,36 @@ export class GroupsService {
     return Promise.all(result.rows.map((row) => this.get(row.id)));
   }
 
-  async get(id: string): Promise<GroupWithMembers> {
-    const group = await this.db.query<GroupRow>('SELECT * FROM groups WHERE id = $1', [id]);
+  async updateGroup(userId: string, groupId: string, name?: string, photoUrl?: string | null): Promise<GroupWithMembers> {
+    const group = await this.db.query<GroupRow & { photo_url: string | null }>('SELECT * FROM groups WHERE id = $1', [groupId]);
+    if (!group.rows[0]) throw new NotFoundException('Groupe introuvable');
+    if (group.rows[0].owner_id !== userId) {
+      throw new ForbiddenException('Seul le chef du groupe peut modifier les réglages');
+    }
+    await this.db.query(
+      'UPDATE groups SET name = COALESCE($2, name), photo_url = COALESCE($3, photo_url) WHERE id = $1',
+      [groupId, name ?? null, photoUrl ?? null],
+    );
+    await this.notifyMembers(groupId);
+    return this.get(groupId);
+  }
+
+  async setGroupPhoto(userId: string, groupId: string, url: string): Promise<GroupWithMembers> {
+    return this.updateGroup(userId, groupId, undefined, url);
+  }
+
+  async get(groupId: string): Promise<GroupWithMembers> {
+    const group = await this.db.query<GroupRow & { photo_url: string | null }>('SELECT * FROM groups WHERE id = $1', [groupId]);
     if (!group.rows[0]) {
       throw new NotFoundException('Groupe introuvable');
     }
-    const members = await this.db.query<{ id: string; username: string }>(
-      `SELECT u.id, u.username FROM group_members gm JOIN users u ON u.id = gm.user_id
-       WHERE gm.group_id = $1 ORDER BY u.username`,
-      [id],
+    const members = await this.db.query<{ id: string; username: string; avatar_url: string | null }>(
+      `SELECT u.id, u.username, u.avatar_url FROM group_members gm
+       JOIN users u ON u.id = gm.user_id
+       JOIN groups g ON g.id = gm.group_id
+       WHERE gm.group_id = $1
+       ORDER BY CASE WHEN gm.user_id = g.owner_id THEN 0 ELSE 1 END, u.username`,
+      [groupId],
     );
     return { ...group.rows[0], members: members.rows };
   }
