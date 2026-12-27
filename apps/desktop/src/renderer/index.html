@@ -149,6 +149,17 @@
     .toast.out { opacity: 0; transform: translateX(12px); transition: all 0.25s; }
 
     /* ---------- Login ---------- */
+    .profile-wrap { max-width: 460px; }
+    .profile-head { display: flex; align-items: center; gap: 18px; margin-bottom: 24px; }
+    .profile-avatar { width: 84px; height: 84px; font-size: 34px; cursor: pointer; position: relative; flex-shrink: 0; background-size: cover; }
+    .profile-avatar:hover::after { content: 'Modifier'; position: absolute; inset: 0; background: rgba(0,0,0,0.55); color: #fff; font-size: 11px; display: flex; align-items: center; justify-content: center; }
+    .field { margin-bottom: 16px; }
+    .field label { display: block; font-size: 12px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 6px; }
+    .field input.text, .field textarea.text { width: 100%; }
+    .field textarea.text { resize: vertical; min-height: 70px; font-family: inherit; }
+    .char-count { text-align: right; font-size: 11px; color: var(--text-dim); margin-top: 4px; }
+    .char-count.over { color: var(--red); }
+    .profile-meta { color: var(--text-dim); font-size: 13px; }
     #login-view { width: 340px; margin: 90px auto; background: var(--bg-panel); border: 1px solid var(--border); padding: 30px; }
     #login-view h1 { font-size: 18px; margin: 0 0 22px; font-weight: 650; }
     #login-view input.text { width: 100%; margin-bottom: 10px; }
@@ -238,6 +249,31 @@
         <div id="pending-received"></div>
         <h3>Mes amis <span class="count-badge" id="friends-count">0</span></h3>
         <div id="friends-list"></div>
+      </section>
+      <section id="view-profile" class="view">
+        <div class="page-head"><div><h2>Profil</h2><p class="view-sub">Ta carte d'identité</p></div></div>
+        <div class="profile-wrap">
+          <div class="profile-head">
+            <span class="avatar profile-avatar" id="profile-avatar" title="Changer la photo"></span>
+            <input type="file" id="avatar-file" accept="image/png,image/jpeg,image/gif,image/webp" style="position:absolute; left:-9999px; width:1px; height:1px; opacity:0;" />
+            <div>
+              <div class="card-title" id="profile-name" style="font-size:17px"></div>
+              <div class="profile-meta" id="profile-email"></div>
+              <div class="profile-meta" id="profile-stats"></div>
+            </div>
+          </div>
+          <div class="field">
+            <label>Pseudo</label>
+            <input id="profile-username" class="text" type="text" maxlength="20" />
+          </div>
+          <div class="field">
+            <label>Bio (max 50 caractères)</label>
+            <textarea id="profile-bio" class="text" maxlength="50" placeholder="Quelques mots sur toi…"></textarea>
+            <div class="char-count" id="bio-count">0/50</div>
+          </div>
+          <button class="action" id="save-profile-btn" type="button">Enregistrer</button>
+          <div id="profile-status" class="msg"></div>
+        </div>
       </section>
     </main>
   </div>
@@ -813,6 +849,74 @@
           .then(function (tokens) { setTokens(tokens); return true; })
           .catch(function () { logout(); return false; });
       }
+
+      function updateProfile(dto) { return request('/users/me', { method: 'PATCH', body: JSON.stringify(dto) }); }
+      function uploadAvatar(file) {
+        var fd = new FormData();
+        fd.append('file', file);
+        return fetch(BASE_URL + '/users/me/avatar', { method: 'POST', headers: accessToken ? { Authorization: 'Bearer ' + accessToken } : {}, body: fd })
+          .then(function (res) { if (!res.ok) throw new Error('Image invalide (png/jpg/gif/webp, max 5 Mo)'); return res.json(); });
+      }
+
+      function loadProfile() {
+        return getMe().then(function (me) {
+          $('profile-name').textContent = me.username;
+          $('profile-email').textContent = me.email;
+          $('profile-username').value = me.username;
+          $('profile-bio').value = me.bio || '';
+          $('bio-count').textContent = ($('profile-bio').value.length) + '/50';
+          var av = $('profile-avatar');
+          if (me.avatarUrl) {
+            av.style.background = 'transparent';
+            av.style.backgroundImage = 'url(' + WS_URL + me.avatarUrl + ')';
+            av.style.backgroundSize = 'cover';
+            av.textContent = '';
+          } else {
+            av.style.backgroundImage = '';
+            av.style.background = 'hsl(' + hueFromId(me.id) + ', 45%, 45%)';
+            av.textContent = me.username.charAt(0).toUpperCase();
+          }
+          return Promise.all([listFriends(), listGroups()]).then(function (r) {
+            $('profile-stats').textContent = r[0].length + ' ami' + (r[0].length > 1 ? 's' : '') + ' · ' + r[1].length + ' groupe' + (r[1].length > 1 ? 's' : '');
+          });
+        }).catch(function (e) { setMsg('profile-status', String(e), true); });
+      }
+
+      $('sidebar-footer').addEventListener('click', function (e) {
+        if (e.target.id === 'logout-btn' || e.target.closest('#logout-btn')) return;
+        showView('profile');
+        loadProfile();
+      });
+      $('profile-avatar').addEventListener('click', function () { $('avatar-file').click(); });
+      $('avatar-file').addEventListener('change', function (ev) {
+        var file = ev.target.files && ev.target.files[0];
+        ev.target.value = '';
+        if (!file) return;
+        if (file.size > 5 * 1024 * 1024) { toast('Photo trop lourde', 'Max 5 Mo'); return; }
+        uploadAvatar(file).then(function () {
+          toast('Photo mise à jour', '');
+          return loadProfile();
+        }).catch(function (e) { toast('Erreur', String(e)); });
+      });
+      $('profile-bio').addEventListener('input', function () {
+        var n = $('profile-bio').value.length;
+        var c = $('bio-count');
+        c.textContent = n + '/50';
+        c.classList.toggle('over', n > 50);
+      });
+      $('save-profile-btn').addEventListener('click', function () {
+        var username = $('profile-username').value.trim();
+        var bio = $('profile-bio').value;
+        if (bio.length > 50) { setMsg('profile-status', 'Bio : 50 caractères max', true); return; }
+        updateProfile({ username: username, bio: bio }).then(function (me) {
+          setMsg('profile-status', 'Profil enregistré');
+          $('sidebar-user').textContent = me.username;
+          var av = $('sidebar-avatar');
+          av.textContent = me.username.charAt(0).toUpperCase();
+          av.style.background = 'hsl(' + hueFromId(me.id) + ', 45%, 45%)';
+          toast('Profil à jour', me.username);
+        }).catch(function (e) { setMsg('profile-status', String(e), true); });
+      });
 
       function handleAuth(isRegister) {
         log('CLICK auth isRegister=' + isRegister);
