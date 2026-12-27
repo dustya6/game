@@ -248,10 +248,6 @@
               <button id="chat-send" class="action" type="button">Envoyer</button>
             </div>
           </div>
-          <div class="members-col" id="members-col" style="display:none">
-            <h4>Membres</h4>
-            <div id="members-list"></div>
-          </div>
         </div>
       </section>
 
@@ -656,7 +652,7 @@
         $('chat-actions').innerHTML = '';
         $('chat-msgs').innerHTML = '<div class="empty" style="border:none">Crée ou rejoins un groupe pour discuter</div>';
         $('chat-input-row').style.display = 'none';
-        renderMembersPanel(null);
+
       }
 
       function selectGroup(id) {
@@ -694,7 +690,7 @@
           actions.appendChild(sel); actions.appendChild(addBtn); actions.appendChild(del);
         }
         $('chat-input-row').style.display = 'flex';
-        renderMembersPanel(g);
+
         loadChat(g.id);
       }
 
@@ -847,25 +843,6 @@
       }
 
       var CROWN = '<svg class="crown" viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M3 8l4 4 5-6 5 6 4-4v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></svg>';
-
-      function renderMembersPanel(g) {
-        var col = $('members-col');
-        if (!g) { col.style.display = 'none'; return; }
-        col.style.display = 'block';
-        var list = $('members-list'); list.innerHTML = '';
-        g.members.forEach(function (m) {
-          var row = document.createElement('div'); row.className = 'member-row';
-          row.appendChild(avatarImg(m.avatar_url, m.username, m.id));
-          var name = document.createElement('span'); name.textContent = m.username; name.style.flex = '1';
-          row.appendChild(name);
-          if (m.id === g.owner_id) row.insertAdjacentHTML('beforeend', CROWN);
-          row.addEventListener('click', function () { showUserProfile(m.id); });
-          list.appendChild(row);
-        });
-      }
-
-      function openGroupSettings(g) {
-        var isOwner = g.owner_id === currentUserId;
         $('gs-title').textContent = g.name;
         $('gs-name').value = g.name;
         $('gs-name').disabled = !isOwner;
