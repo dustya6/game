@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { Game, UserGame } from '@gamers-hub/shared-types';
 import { DatabaseService } from '../database/database.service';
 import { FriendsService, PublicUser } from '../friends/friends.service';
