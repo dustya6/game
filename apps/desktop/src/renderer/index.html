@@ -281,6 +281,25 @@
           <div id="profile-status" class="msg"></div>
         </div>
       </section>
+      <section id="view-user" class="view">
+        <div class="page-head"><div><h2>Profil</h2><p class="view-sub">Profil public</p></div></div>
+        <div class="profile-wrap">
+          <div class="profile-head">
+            <span class="avatar profile-avatar" id="user-avatar" style="cursor:default"></span>
+            <div>
+              <div class="card-title" id="user-name" style="font-size:17px"></div>
+              <div class="profile-meta" id="user-status"></div>
+              <div class="profile-meta" id="user-since"></div>
+            </div>
+          </div>
+          <div class="field">
+            <label>Bio</label>
+            <div id="user-bio" class="profile-meta" style="font-size:14px; color: var(--text)"></div>
+          </div>
+          <h3>Ses jeux</h3>
+          <ul id="user-games" class="list"></ul>
+        </div>
+      </section>
     </main>
   </div>
 
@@ -914,6 +933,37 @@
         fd.append('file', file);
         return fetch(BASE_URL + '/users/me/avatar', { method: 'POST', headers: accessToken ? { Authorization: 'Bearer ' + accessToken } : {}, body: fd })
           .then(function (res) { if (!res.ok) throw new Error('Image invalide (png/jpg/gif/webp, max 5 Mo)'); return res.json(); });
+      }
+
+      function getUserProfile(id) { return request('/users/' + encodeURIComponent(id)); }
+
+      function showUserProfile(id) {
+        getUserProfile(id).then(function (profile) {
+          var u = profile.user;
+          var av = $('user-avatar');
+          if (u.avatarUrl) {
+            av.style.background = 'transparent';
+            av.style.backgroundImage = 'url(' + WS_URL + u.avatarUrl + ')';
+            av.style.backgroundSize = 'cover';
+            av.textContent = '';
+          } else {
+            av.style.backgroundImage = '';
+            av.style.background = 'hsl(' + hueFromId(u.id) + ', 45%, 45%)';
+            av.textContent = u.username.charAt(0).toUpperCase();
+          }
+          $('user-name').textContent = u.username;
+          $('user-status').textContent = statusLabel(u.status) + (u.isPremium ? ' · Premium' : '');
+          $('user-since').textContent = 'Membre depuis le ' + new Date(u.createdAt).toLocaleDateString('fr-FR');
+          $('user-bio').textContent = u.bio || 'Aucune bio';
+          var ul = $('user-games'); ul.innerHTML = '';
+          if (!profile.games.length) { ul.innerHTML = '<div class="empty">Aucun jeu synchronisé</div>'; }
+          profile.games.forEach(function (ug) {
+            var li = document.createElement('li');
+            li.innerHTML = '<span>' + ug.game.name + (ug.level ? ' (niv. ' + ug.level + ')' : '') + '</span><span class="meta">' + ug.game.platform + '</span>';
+            ul.appendChild(li);
+          });
+          showView('user');
+        }).catch(function (e) { toast('Erreur', String(e)); });
       }
 
       function loadProfile() {
