@@ -92,7 +92,9 @@ export class TournamentsService {
        WHERE tp.tournament_id = $1 ORDER BY tp.seed`,
       [id],
     );
-    const matches = await this.db.query(
+    const matches = await this.db.query<
+      MatchRow & { player1_name: string | null; player2_name: string | null; winner_name: string | null }
+    >(
       `SELECT m.*, u1.username AS player1_name, u2.username AS player2_name, uw.username AS winner_name
        FROM matches m
        LEFT JOIN users u1 ON u1.id = m.player1_id
