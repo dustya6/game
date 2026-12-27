@@ -9,64 +9,107 @@
       --bg: #15171e;
       --bg-panel: #1b1e27;
       --bg-card: #22262f;
+      --bg-card-hover: #262b36;
       --border: #2e3340;
       --text: #e9ebf1;
       --text-dim: #9aa1b2;
       --accent: #8b8ff0;
+      --accent-soft: rgba(139, 143, 240, 0.14);
       --accent-hover: #7a7ee6;
       --green: #4caf7d;
       --orange: #d9a05b;
       --red: #d06a6a;
+      --radius: 0;
     }
     * { box-sizing: border-box; }
-    button, input, select, li, .group-card, #login-view, .empty, .nav-btn, .member-line { border-radius: 0; }
-    body { font-family: "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--text); margin: 0; height: 100vh; display: flex; overflow: hidden; }
-    #sidebar { width: 200px; background: var(--bg-panel); border-right: 1px solid var(--border); display: flex; flex-direction: column; padding: 20px 12px; flex-shrink: 0; }
-    .nav-btn { display: flex; align-items: center; gap: 12px; width: 100%; background: none; border: none; color: var(--text-dim); font-size: 14px; padding: 10px 12px; border-radius: 0; cursor: pointer; margin-bottom: 4px; text-align: left; font-family: inherit; }
+    body { font-family: "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--text); margin: 0; height: 100vh; display: flex; overflow: hidden; font-size: 14px; }
+    button, input, select, li, .card, #login-view, .empty, .nav-btn, .toast { border-radius: var(--radius); }
+
+    /* ---------- Sidebar ---------- */
+    #sidebar { width: 208px; background: var(--bg-panel); border-right: 1px solid var(--border); display: flex; flex-direction: column; padding: 18px 10px; flex-shrink: 0; }
+    .nav-btn { display: flex; align-items: center; gap: 12px; width: 100%; background: none; border: none; color: var(--text-dim); font-size: 14px; padding: 10px 12px; cursor: pointer; margin-bottom: 2px; text-align: left; font-family: inherit; transition: background 0.15s, color 0.15s; }
     .nav-btn:hover { background: var(--bg-card); color: var(--text); }
-    .nav-btn.active { background: var(--accent); color: #fff; }
+    .nav-btn.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
     .nav-btn svg { width: 18px; height: 18px; flex-shrink: 0; }
-    #sidebar-footer { margin-top: auto; padding: 12px; border-top: 1px solid var(--border); }
-    #sidebar-user { font-size: 13px; color: var(--text-dim); margin-bottom: 8px; }
-    #main { flex: 1; overflow-y: auto; padding: 28px 32px; }
-    .view { display: none; }
+    .nav-badge { margin-left: auto; background: var(--accent); color: #fff; font-size: 11px; font-weight: 600; padding: 1px 7px; }
+    #sidebar-footer { margin-top: auto; padding: 12px 8px 4px; border-top: 1px solid var(--border); display: flex; align-items: center; gap: 10px; }
+    #sidebar-user { font-size: 13px; color: var(--text-dim); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #logout-btn { background: none; border: none; color: var(--text-dim); cursor: pointer; font-size: 12px; padding: 6px; font-family: inherit; }
+    #logout-btn:hover { color: var(--red); }
+
+    /* ---------- Main ---------- */
+    #main { flex: 1; overflow-y: auto; padding: 26px 30px; }
+    .view { display: none; animation: fadein 0.18s ease; }
     .view.active { display: block; }
-    h2 { font-size: 20px; margin: 0 0 4px; font-weight: 600; }
-    .view-sub { color: var(--text-dim); font-size: 13px; margin-bottom: 24px; }
-    button.action { background: var(--accent); color: #fff; border: none; border-radius: 0; padding: 10px 16px; font-size: 14px; cursor: pointer; font-family: inherit; }
+    @keyframes fadein { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+    .page-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 20px; }
+    h2 { font-size: 19px; margin: 0; font-weight: 650; letter-spacing: 0.2px; }
+    .view-sub { color: var(--text-dim); font-size: 13px; margin: 4px 0 0; }
+    h3 { font-size: 12px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.8px; margin: 26px 0 10px; display: flex; align-items: center; gap: 8px; }
+    .count-badge { background: var(--bg-card); border: 1px solid var(--border); color: var(--text-dim); font-size: 11px; padding: 1px 8px; letter-spacing: 0; }
+
+    /* ---------- Composants ---------- */
+    button.action { background: var(--accent); color: #fff; border: none; padding: 10px 16px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; transition: background 0.15s, transform 0.1s; }
     button.action:hover { background: var(--accent-hover); }
-    button.ghost { background: transparent; border: 1px solid var(--border); color: var(--text); border-radius: 0; padding: 8px 14px; font-size: 13px; cursor: pointer; font-family: inherit; }
-    button.ghost:hover { background: var(--bg-card); }
-    button.danger { background: transparent; border: 1px solid var(--red); color: var(--red); border-radius: 0; padding: 6px 12px; font-size: 12px; cursor: pointer; font-family: inherit; }
-    input.text, select.text { background: var(--bg-card); border: 1px solid var(--border); color: var(--text); border-radius: 0; padding: 10px 12px; font-size: 14px; font-family: inherit; outline: none; }
+    button.action:active { transform: scale(0.97); }
+    button.ghost { background: transparent; border: 1px solid var(--border); color: var(--text); padding: 8px 14px; font-size: 12px; cursor: pointer; font-family: inherit; transition: background 0.15s, border-color 0.15s; }
+    button.ghost:hover { background: var(--bg-card); border-color: var(--text-dim); }
+    button.danger { background: transparent; border: 1px solid transparent; color: var(--text-dim); padding: 5px 10px; font-size: 12px; cursor: pointer; font-family: inherit; }
+    button.danger:hover { color: var(--red); border-color: var(--red); }
+    input.text, select.text { background: var(--bg-card); border: 1px solid var(--border); color: var(--text); padding: 10px 12px; font-size: 13px; font-family: inherit; outline: none; transition: border-color 0.15s; }
     input.text:focus, select.text:focus { border-color: var(--accent); }
-    ul.list { list-style: none; padding: 0; margin: 0; }
-    ul.list li { background: var(--bg-card); border: 1px solid var(--border); border-radius: 0; margin-bottom: 8px; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; }
-    .meta { color: var(--text-dim); font-size: 12px; }
-    .status-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 8px; background: #555; vertical-align: middle; }
+    .row { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
+    .row input.text { flex: 1; min-width: 180px; }
+
+    .card { background: var(--bg-card); border: 1px solid var(--border); padding: 14px 16px; margin-bottom: 10px; transition: border-color 0.15s, background 0.15s; }
+    .card:hover { background: var(--bg-card-hover); border-color: #3a4050; }
+    .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .card-title { font-weight: 600; font-size: 14px; display: flex; align-items: center; gap: 10px; }
+    .card-sub { color: var(--text-dim); font-size: 12px; margin-top: 3px; }
+
+    .avatar { width: 34px; height: 34px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; font-size: 14px; position: relative; }
+    .avatar.sm { width: 26px; height: 26px; font-size: 11px; }
+    .status-dot { position: absolute; right: -2px; bottom: -2px; width: 10px; height: 10px; border: 2px solid var(--bg-card); background: #555; }
     .status-dot.online { background: var(--green); }
     .status-dot.in_game { background: var(--orange); }
-    .msg { color: var(--text-dim); font-size: 13px; min-height: 18px; margin: 10px 0; }
+    .avatar-stack { display: flex; }
+    .avatar-stack .avatar { margin-left: -8px; border: 2px solid var(--bg-card); }
+    .avatar-stack .avatar:first-child { margin-left: 0; }
+
+    .list-row { display: flex; align-items: center; gap: 12px; }
+    .list-row .who { flex: 1; min-width: 0; }
+    .who .name { font-weight: 600; font-size: 13px; }
+    .who .sub { color: var(--text-dim); font-size: 12px; margin-top: 2px; }
+
+    .msg { color: var(--text-dim); font-size: 12px; min-height: 16px; margin: 8px 0; }
     .msg.error { color: var(--red); }
-    h3 { font-size: 13px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.5px; margin: 24px 0 12px; }
-    .row { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
-    .row input.text { flex: 1; min-width: 160px; }
-    .empty { color: var(--text-dim); font-size: 13px; padding: 16px; text-align: center; border: 1px dashed var(--border); border-radius: 0; }
-    .group-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 0; padding: 16px; margin-bottom: 12px; }
-    .group-card h4 { margin: 0 0 8px; font-size: 15px; }
-    .member-line { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-top: 1px solid var(--border); font-size: 13px; }
-    #login-view { max-width: 340px; margin: 80px auto; background: var(--bg-panel); border: 1px solid var(--border); border-radius: 0; padding: 32px; }
-    #login-view h1 { font-size: 20px; margin: 0 0 20px; }
-    #login-view input.text { width: 100%; margin-bottom: 12px; }
-    #login-view button.action { width: 100%; margin-bottom: 10px; }
+    .empty { color: var(--text-dim); font-size: 13px; padding: 26px 16px; text-align: center; border: 1px dashed var(--border); display: flex; flex-direction: column; align-items: center; gap: 10px; }
+    .empty svg { width: 28px; height: 28px; opacity: 0.5; }
+
+    .member-line { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-top: 1px solid var(--border); }
+    .member-line:first-of-type { border-top: none; }
+
+    /* ---------- Toasts ---------- */
+    #toasts { position: fixed; top: 16px; right: 16px; display: flex; flex-direction: column; gap: 8px; z-index: 50; }
+    .toast { background: var(--bg-panel); border: 1px solid var(--border); border-left: 3px solid var(--accent); padding: 12px 16px; font-size: 13px; min-width: 240px; max-width: 320px; animation: toastin 0.2s ease; box-shadow: 0 4px 16px rgba(0,0,0,0.35); }
+    .toast .t-title { font-weight: 600; margin-bottom: 2px; }
+    .toast .t-sub { color: var(--text-dim); font-size: 12px; }
+    @keyframes toastin { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: none; } }
+    .toast.out { opacity: 0; transform: translateX(12px); transition: all 0.25s; }
+
+    /* ---------- Login ---------- */
+    #login-view { width: 340px; margin: 90px auto; background: var(--bg-panel); border: 1px solid var(--border); padding: 30px; }
+    #login-view h1 { font-size: 18px; margin: 0 0 22px; font-weight: 650; }
+    #login-view input.text { width: 100%; margin-bottom: 10px; }
+    #login-view button.action { width: 100%; margin-bottom: 8px; }
     #login-view button.ghost { width: 100%; }
-    #login-status { margin-top: 12px; font-size: 13px; color: var(--red); min-height: 16px; }
+    #login-status { margin-top: 10px; font-size: 12px; color: var(--red); min-height: 15px; }
   </style>
 </head>
 <body>
 
   <div id="login-view">
-    <h1></h1>
+    <h1>Connexion</h1>
     <input id="email" class="text" type="email" placeholder="Email" autocomplete="username" />
     <input id="password" class="text" type="password" placeholder="Mot de passe" autocomplete="current-password" />
     <button id="login-btn" class="action" type="button">Se connecter</button>
@@ -79,44 +122,60 @@
       <button class="nav-btn active" data-view="groups" type="button">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M21 21v-2a4 4 0 0 0-3-3.87"/><path d="M15 3.13a4 4 0 0 1 0 7.75"/></svg>
         Groupes
+        <span class="nav-badge" id="badge-groups" style="display:none"></span>
       </button>
       <button class="nav-btn" data-view="friends" type="button">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5"/><circle cx="17.5" cy="9" r="2.5"/><path d="M16 15.2c2.6.3 4.6 1.9 5.3 4.8"/></svg>
         Amis
+        <span class="nav-badge" id="badge-friends" style="display:none"></span>
       </button>
       <div id="sidebar-footer">
-        <div id="sidebar-user"></div>
-        <button id="logout-btn" class="ghost" type="button" style="width:100%">Déconnexion</button>
+        <span class="avatar sm" id="sidebar-avatar"></span>
+        <span id="sidebar-user"></span>
+        <button id="logout-btn" type="button" title="Déconnexion">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg>
+        </button>
       </div>
     </nav>
 
     <main id="main">
       <section id="view-groups" class="view active">
-        <h2>Groupes</h2>
-        <p class="view-sub">Crée des groupes et invite tes amis</p>
+        <div class="page-head">
+          <div>
+            <h2>Groupes</h2>
+            <p class="view-sub">Crée des groupes et invite tes amis</p>
+          </div>
+        </div>
         <div class="row">
           <input id="group-name" class="text" type="text" placeholder="Nom du groupe" />
-          <button id="create-group-btn" class="action" type="button">Créer le groupe</button>
+          <button id="create-group-btn" class="action" type="button">Créer</button>
         </div>
         <div id="groups-status" class="msg"></div>
+        <h3>Mes groupes <span class="count-badge" id="groups-count">0</span></h3>
         <div id="groups-list"></div>
       </section>
 
       <section id="view-friends" class="view">
-        <h2>Amis</h2>
-        <p class="view-sub">Ajoute des amis et suis leur activité en direct</p>
+        <div class="page-head">
+          <div>
+            <h2>Amis</h2>
+            <p class="view-sub">Ajoute des amis et suis leur activité en direct</p>
+          </div>
+        </div>
         <div class="row">
           <input id="friend-username" class="text" type="text" placeholder="Pseudo de l'ami" />
           <button id="add-friend-btn" class="action" type="button">Envoyer une demande</button>
         </div>
         <div id="friends-status" class="msg"></div>
-        <h3>Demandes reçues</h3>
-        <ul id="pending-received" class="list"></ul>
-        <h3>Mes amis</h3>
-        <ul id="friends-list" class="list"></ul>
+        <h3>Demandes reçues <span class="count-badge" id="pending-count">0</span></h3>
+        <div id="pending-received"></div>
+        <h3>Mes amis <span class="count-badge" id="friends-count">0</span></h3>
+        <div id="friends-list"></div>
       </section>
     </main>
   </div>
+
+  <div id="toasts"></div>
 
   <script src="http://localhost:3000/socket.io/socket.io.js"></script>
   <script>
@@ -128,6 +187,7 @@
       var refreshToken = localStorage.getItem('refreshToken');
       var socket = null;
       var currentUserId = null;
+      var currentUsername = '';
       var friendsCache = [];
 
       function $(id) { return document.getElementById(id); }
@@ -164,12 +224,80 @@
       function listPending() { return request('/friends/pending'); }
       function addFriend(username) { return request('/friends', { method: 'POST', body: JSON.stringify({ username: username }) }); }
       function acceptFriend(id) { return request('/friends/' + encodeURIComponent(id) + '/accept', { method: 'POST' }); }
+      function refuseFriend(id) { return request('/friends/' + encodeURIComponent(id), { method: 'DELETE' }); }
       function listGroups() { return request('/groups'); }
       function createGroup(name) { return request('/groups', { method: 'POST', body: JSON.stringify({ name: name }) }); }
       function addGroupMember(groupId, userId) { return request('/groups/' + encodeURIComponent(groupId) + '/members', { method: 'POST', body: JSON.stringify({ userId: userId }) }); }
       function removeGroupMember(groupId, userId) { return request('/groups/' + encodeURIComponent(groupId) + '/members/' + encodeURIComponent(userId), { method: 'DELETE' }); }
       function deleteGroup(groupId) { return request('/groups/' + encodeURIComponent(groupId), { method: 'DELETE' }); }
       function logout() { accessToken = null; refreshToken = null; localStorage.removeItem('accessToken'); localStorage.removeItem('refreshToken'); }
+
+      /* ---------- UI helpers ---------- */
+
+      function hueFromId(id) {
+        var h = 0;
+        for (var i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) % 360;
+        return h;
+      }
+
+      function avatarEl(user, small) {
+        var el = document.createElement('span');
+        el.className = 'avatar' + (small ? ' sm' : '');
+        el.style.background = 'hsl(' + hueFromId(user.id || user.username) + ', 45%, 45%)';
+        el.textContent = (user.username || '?').charAt(0).toUpperCase();
+        if (user.status) {
+          var dot = document.createElement('span');
+          dot.className = 'status-dot ' + (user.status === 'offline' ? '' : user.status);
+          el.appendChild(dot);
+        }
+        return el;
+      }
+
+      function statusLabel(status) {
+        return status === 'online' ? 'En ligne' : status === 'in_game' ? 'En jeu' : 'Hors ligne';
+      }
+
+      function toast(title, sub) {
+        var box = $('toasts');
+        var el = document.createElement('div');
+        el.className = 'toast';
+        el.innerHTML = '<div class="t-title"></div><div class="t-sub"></div>';
+        el.querySelector('.t-title').textContent = title;
+        el.querySelector('.t-sub').textContent = sub || '';
+        box.appendChild(el);
+        setTimeout(function () { el.classList.add('out'); setTimeout(function () { el.remove(); }, 300); }, 4200);
+      }
+
+      function setMsg(id, text, isError) {
+        var el = $(id); el.textContent = text; el.className = 'msg' + (isError ? ' error' : '');
+      }
+
+      function setCount(id, n) {
+        var el = $(id);
+        el.textContent = String(n);
+        el.style.display = n > 0 ? '' : 'none';
+      }
+
+      function emptyState(containerId, iconSvg, text, ctaLabel, onCta) {
+        var c = $(containerId);
+        c.innerHTML = '';
+        var el = document.createElement('div');
+        el.className = 'empty';
+        el.innerHTML = iconSvg + '<span></span>';
+        el.querySelector('span').textContent = text;
+        if (ctaLabel) {
+          var btn = document.createElement('button');
+          btn.className = 'action'; btn.style.width = 'auto'; btn.style.padding = '8px 14px'; btn.textContent = ctaLabel;
+          btn.addEventListener('click', onCta);
+          el.appendChild(btn);
+        }
+        c.appendChild(el);
+      }
+
+      var ICON_USERS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M21 21v-2a4 4 0 0 0-3-3.87"/><path d="M15 3.13a4 4 0 0 1 0 7.75"/></svg>';
+      var ICON_GROUP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="16"/><path d="M3 9h18M9 9v11"/></svg>';
+
+      /* ---------- Navigation ---------- */
 
       function showView(name) {
         document.querySelectorAll('.nav-btn').forEach(function (b) { b.classList.toggle('active', b.dataset.view === name); });
@@ -181,18 +309,14 @@
 
       function showApp(me) {
         currentUserId = me.id;
+        currentUsername = me.username;
         $('login-view').style.display = 'none';
         $('app-view').style.display = 'flex';
         $('sidebar-user').textContent = me.username;
+        var av = $('sidebar-avatar');
+        av.style.background = 'hsl(' + hueFromId(me.id) + ', 45%, 45%)';
+        av.textContent = me.username.charAt(0).toUpperCase();
         showView('groups');
-      }
-
-      function setMsg(id, text, isError) {
-        var el = $(id); el.textContent = text; el.className = 'msg' + (isError ? ' error' : '');
-      }
-
-      function statusDot(status) {
-        return '<span class="status-dot ' + (status || 'offline') + '"></span>';
       }
 
       /* ---------- Amis ---------- */
@@ -201,27 +325,50 @@
         return Promise.all([listFriends(), listPending()]).then(function (results) {
           var friends = results[0], pending = results[1];
           friendsCache = friends.map(function (f) { return f.friend; });
-          var fl = $('friends-list'); fl.innerHTML = '';
-          if (!friends.length) { fl.innerHTML = '<div class="empty">Aucun ami pour l\'instant</div>'; }
-          friends.forEach(function (f) {
-            var li = document.createElement('li');
-            var left = document.createElement('span');
-            left.innerHTML = statusDot(f.friend.status) + f.friend.username;
-            li.appendChild(left);
-            fl.appendChild(li);
-          });
+          setCount('badge-friends', pending.received.length);
+          setCount('pending-count', pending.received.length);
+          setCount('friends-count', friends.length);
+
           var pr = $('pending-received'); pr.innerHTML = '';
-          if (!pending.received.length) { pr.innerHTML = '<div class="empty">Aucune demande en attente</div>'; }
+          if (!pending.received.length) {
+            emptyState('pending-received', ICON_USERS, 'Aucune demande en attente');
+          }
           pending.received.forEach(function (p) {
-            var li = document.createElement('li');
-            var left = document.createElement('span'); left.textContent = p.from.username;
-            var btn = document.createElement('button'); btn.className = 'action'; btn.style.padding = '6px 12px'; btn.style.fontSize = '12px'; btn.textContent = 'Accepter';
-            btn.addEventListener('click', function () {
-              acceptFriend(p.friendshipId).then(function () { log('FRIEND-ACCEPTED'); return Promise.all([refreshFriends(), refreshGroups()]); })
-                .catch(function (err) { setMsg('friends-status', String(err), true); });
+            var card = document.createElement('div'); card.className = 'card list-row';
+            var who = document.createElement('div'); who.className = 'who';
+            var name = document.createElement('div'); name.className = 'name'; name.textContent = p.from.username;
+            var sub = document.createElement('div'); sub.className = 'sub'; sub.textContent = 'Souhaite être ton ami';
+            who.appendChild(name); who.appendChild(sub);
+            card.appendChild(avatarEl(p.from, true));
+            card.appendChild(who);
+            var accept = document.createElement('button'); accept.className = 'action'; accept.style.padding = '7px 12px'; accept.style.fontSize = '12px'; accept.textContent = 'Accepter';
+            accept.addEventListener('click', function () {
+              acceptFriend(p.friendshipId).then(function () {
+                toast('Ami ajouté', p.from.username + ' est maintenant ton ami');
+                return Promise.all([refreshFriends(), refreshGroups()]);
+              }).catch(function (err) { setMsg('friends-status', String(err), true); });
             });
-            li.appendChild(left); li.appendChild(btn);
-            pr.appendChild(li);
+            var refuse = document.createElement('button'); refuse.className = 'ghost'; refuse.style.padding = '7px 12px'; refuse.style.fontSize = '12px'; refuse.textContent = 'Refuser';
+            refuse.addEventListener('click', function () {
+              refuseFriend(p.friendshipId).then(refreshFriends).catch(function (err) { setMsg('friends-status', String(err), true); });
+            });
+            card.appendChild(accept); card.appendChild(refuse);
+            pr.appendChild(card);
+          });
+
+          var fl = $('friends-list'); fl.innerHTML = '';
+          if (!friends.length) {
+            emptyState('friends-list', ICON_USERS, 'Aucun ami pour l\'instant', 'Ajouter un ami', function () { showView('friends'); $('friend-username').focus(); });
+          }
+          friends.forEach(function (f) {
+            var card = document.createElement('div'); card.className = 'card list-row';
+            var who = document.createElement('div'); who.className = 'who';
+            var name = document.createElement('div'); name.className = 'name'; name.textContent = f.friend.username;
+            var sub = document.createElement('div'); sub.className = 'sub'; sub.textContent = statusLabel(f.friend.status);
+            who.appendChild(name); who.appendChild(sub);
+            card.appendChild(avatarEl(f.friend, true));
+            card.appendChild(who);
+            fl.appendChild(card);
           });
         }).catch(function (err) { setMsg('friends-status', String(err), true); });
       }
@@ -231,6 +378,7 @@
         if (!username) return;
         addFriend(username).then(function () {
           setMsg('friends-status', 'Demande envoyée à ' + username);
+          toast('Demande envoyée', 'En attente de la réponse de ' + username);
           $('friend-username').value = '';
           return refreshFriends();
         }).catch(function (err) { setMsg('friends-status', String(err), true); });
@@ -240,25 +388,44 @@
 
       function refreshGroups() {
         return listGroups().then(function (groups) {
+          setCount('badge-groups', groups.length);
+          setCount('groups-count', groups.length);
           var container = $('groups-list'); container.innerHTML = '';
-          if (!groups.length) { container.innerHTML = '<div class="empty">Aucun groupe — crée-en un ci-dessus</div>'; return; }
+          if (!groups.length) {
+            emptyState('groups-list', ICON_GROUP, 'Aucun groupe — crée ton premier groupe ci-dessus', 'Créer un groupe', function () { $('group-name').focus(); });
+            return;
+          }
           groups.forEach(function (g) {
-            var card = document.createElement('div'); card.className = 'group-card';
-            var head = document.createElement('div'); head.style.display = 'flex'; head.style.justustifyContent = 'space-between'; head.style.justifyContent = 'space-between'; head.style.alignItems = 'center';
-            var title = document.createElement('h4'); title.textContent = g.name + ' (' + g.members.length + ' membre' + (g.members.length > 1 ? 's' : '') + ')';
-            head.appendChild(title);
+            var card = document.createElement('div'); card.className = 'card';
+            var head = document.createElement('div'); head.className = 'card-head';
+            var left = document.createElement('div');
+            var title = document.createElement('div'); title.className = 'card-title';
+            title.textContent = g.name;
+            var sub = document.createElement('div'); sub.className = 'card-sub';
+            sub.textContent = g.members.length + ' membre' + (g.members.length > 1 ? 's' : '');
+            left.appendChild(title); left.appendChild(sub);
+            head.appendChild(left);
             if (g.owner_id === currentUserId) {
               var del = document.createElement('button'); del.className = 'danger'; del.textContent = 'Supprimer';
               del.addEventListener('click', function () {
-                deleteGroup(g.id).then(refreshGroups).catch(function (e) { setMsg('groups-status', String(e), true); });
+                deleteGroup(g.id).then(function () { toast('Groupe supprimé', g.name); return refreshGroups(); })
+                  .catch(function (e) { setMsg('groups-status', String(e), true); });
               });
               head.appendChild(del);
             }
             card.appendChild(head);
 
+            var stack = document.createElement('div'); stack.className = 'avatar-stack'; stack.style.margin = '12px 0';
+            g.members.slice(0, 8).forEach(function (m) { stack.appendChild(avatarEl(m, true)); });
+            if (g.members.length > 8) {
+              var more = document.createElement('span'); more.className = 'avatar sm'; more.style.background = 'var(--border)'; more.style.color = 'var(--text-dim)'; more.style.border = '2px solid var(--bg-card)'; more.style.marginLeft = '-8px'; more.textContent = '+' + (g.members.length - 8);
+              stack.appendChild(more);
+            }
+            card.appendChild(stack);
+
             g.members.forEach(function (m) {
-              var line = document.createElement('div'); line.className = 'member-line';
-              var name = document.createElement('span'); name.textContent = m.username + (m.id === g.owner_id ? ' (propriétaire)' : '');
+              var line = document.createElement('div'); line.className = 'member-line list-row';
+              var name = document.createElement('span'); name.style.fontSize = '13px'; name.textContent = m.username + (m.id === g.owner_id ? ' · propriétaire' : '');
               line.appendChild(name);
               if (g.owner_id === currentUserId && m.id !== currentUserId) {
                 var rm = document.createElement('button'); rm.className = 'danger'; rm.textContent = 'Retirer';
@@ -271,9 +438,9 @@
             });
 
             if (g.owner_id === currentUserId) {
-              var addRow = document.createElement('div'); addRow.className = 'row'; addRow.style.marginTop = '10px';
+              var addRow = document.createElement('div'); addRow.className = 'row'; addRow.style.marginTop = '10px'; addRow.style.marginBottom = '0';
               var sel = document.createElement('select'); sel.className = 'text'; sel.style.flex = '1';
-              sel.innerHTML = '<option value="">Ajouter un ami…</option>';
+              sel.innerHTML = '<option value="">Ajouter un ami au groupe…</option>';
               friendsCache.forEach(function (f) {
                 if (g.members.some(function (m) { return m.id === f.id; })) return;
                 var opt = document.createElement('option'); opt.value = f.id; opt.textContent = f.username;
@@ -282,7 +449,10 @@
               var addBtn = document.createElement('button'); addBtn.className = 'action'; addBtn.style.padding = '8px 12px'; addBtn.style.fontSize = '12px'; addBtn.textContent = 'Ajouter';
               addBtn.addEventListener('click', function () {
                 if (!sel.value) return;
-                addGroupMember(g.id, sel.value).then(refreshGroups).catch(function (e) { setMsg('groups-status', String(e), true); });
+                addGroupMember(g.id, sel.value).then(function () {
+                  toast('Membre ajouté', 'Invitation envoyée dans "' + g.name + '"');
+                  return refreshGroups();
+                }).catch(function (e) { setMsg('groups-status', String(e), true); });
               });
               addRow.appendChild(sel); addRow.appendChild(addBtn);
               card.appendChild(addRow);
@@ -296,7 +466,8 @@
         var name = $('group-name').value.trim();
         if (!name) { setMsg('groups-status', 'Donne un nom au groupe', true); return; }
         createGroup(name).then(function () {
-          setMsg('groups-status', 'Groupe "' + name + '" créé');
+          setMsg('groups-status', '');
+          toast('Groupe créé', '"' + name + '" est prêt — invite tes amis');
           $('group-name').value = '';
           return refreshGroups();
         }).catch(function (err) { setMsg('groups-status', String(err), true); });
@@ -308,17 +479,36 @@
         if (socket || typeof io === 'undefined') return;
         socket = io(WS_URL, { auth: { token: accessToken } });
         socket.on('connect', function () { log('WS-CONNECTED'); });
-        socket.on('presence:changed', function () { refreshFriends(); });
+        socket.on('presence:changed', function (p) {
+          if (p.userId !== currentUserId) refreshFriends();
+        });
         socket.on('friend:request', function (p) {
-          setMsg('friends-status', 'Demande reçue de ' + p.from.username);
+          toast('Nouvelle demande d\'ami', p.from.username + ' veut être ton ami');
           refreshFriends();
         });
         socket.on('friend:accepted', function () { refreshFriends(); });
-        socket.on('group:invite', function (p) { setMsg('groups-status', 'Invitation au groupe "' + p.name + '"'); refreshGroups(); });
+        socket.on('group:invite', function (p) {
+          toast('Invitation de groupe', 'Tu as été ajouté à "' + p.name + '"');
+          refreshGroups();
+        });
         socket.on('group:updated', function () { refreshGroups(); });
       }
 
       /* ---------- Auth ---------- */
+
+      function tokenExp(token) {
+        try { return JSON.parse(atob(token.split('.')[1])).exp * 1000; } catch (e) { return 0; }
+      }
+
+      function ensureFreshToken() {
+        if (!accessToken) return Promise.resolve(false);
+        if (tokenExp(accessToken) > Date.now() + 60000) return Promise.resolve(true);
+        if (!refreshToken) return Promise.resolve(false);
+        return fetch(BASE_URL + '/auth/refresh', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ refreshToken: refreshToken }) })
+          .then(function (r) { if (!r.ok) throw new Error('refresh failed'); return r.json(); })
+          .then(function (tokens) { setTokens(tokens); return true; })
+          .catch(function () { logout(); return false; });
+      }
 
       function handleAuth(isRegister) {
         log('CLICK auth isRegister=' + isRegister);
@@ -342,20 +532,6 @@
         logout();
         location.reload();
       });
-
-      function tokenExp(token) {
-        try { return JSON.parse(atob(token.split('.')[1])).exp * 1000; } catch (e) { return 0; }
-      }
-
-      function ensureFreshToken() {
-        if (!accessToken) return Promise.resolve(false);
-        if (tokenExp(accessToken) > Date.now() + 60000) return Promise.resolve(true);
-        if (!refreshToken) return Promise.resolve(false);
-        return fetch(BASE_URL + '/auth/refresh', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ refreshToken: refreshToken }) })
-          .then(function (r) { if (!r.ok) throw new Error('refresh failed'); return r.json(); })
-          .then(function (tokens) { setTokens(tokens); return true; })
-          .catch(function () { logout(); return false; });
-      }
 
       function boot() {
         if (!accessToken) return;
