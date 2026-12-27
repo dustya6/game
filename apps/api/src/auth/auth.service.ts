@@ -117,7 +117,7 @@ export class AuthService {
       { ...payload, jti: `${user.id}-${Date.now()}` },
       {
         secret: process.env.JWT_REFRESH_SECRET ?? 'dev-refresh-secret',
-        expiresIn: '7d',
+        expiresIn: '30d',
       },
     );
     const tokenHash = await bcrypt.hash(refreshToken, 10);

@@ -342,16 +342,36 @@
         location.reload();
       });
 
-      log('RENDERER-LOADED loggedIn=' + (accessToken !== null));
-      if (accessToken) {
-        getMe().then(function (me) {
-          showApp(me); connectWS();
-          return Promise.all([refreshFriends(), refreshGroups()]);
-        }).catch(function () {
-          $('login-view').style.display = 'block';
-          $('app-view').style.display = 'none';
+      function tokenExp(token) {
+        try { return JSON.parse(atob(token.split('.')[1])).exp * 1000; } catch (e) { return 0; }
+      }
+
+      function ensureFreshToken() {
+        if (!accessToken) return Promise.resolve(false);
+        if (tokenExp(accessToken) > Date.now() + 60000) return Promise.resolve(true);
+        if (!refreshToken) return Promise.resolve(false);
+        return fetch(BASE_URL + '/auth/refresh', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ refreshToken: refreshToken }) })
+          .then(function (r) { if (!r.ok) throw new Error('refresh failed'); return r.json(); })
+          .then(function (tokens) { setTokens(tokens); return true; })
+          .catch(function () { logout(); return false; });
+      }
+
+      function boot() {
+        if (!accessToken) return;
+        ensureFreshToken().then(function (ok) {
+          if (!ok) return;
+          getMe().then(function (me) {
+            showApp(me); connectWS();
+            return Promise.all([refreshFriends(), refreshGroups()]);
+          }).catch(function () {
+            $('login-view').style.display = 'block';
+            $('app-view').style.display = 'none';
+          });
         });
       }
+
+      log('RENDERER-LOADED loggedIn=' + (accessToken !== null));
+      boot();
     })();
   </script>
 </body>
