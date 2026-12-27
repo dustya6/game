@@ -1,0 +1,113 @@
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { DatabaseService } from '../database/database.service';
+import { RealtimeGateway } from '../realtime/realtime.gateway';
+
+interface GroupRow {
+  id: string;
+  name: string;
+  owner_id: string;
+  created_at: Date | string;
+}
+
+export interface GroupWithMembers extends GroupRow {
+  members: { id: string; username: string }[];
+}
+
+@Injectable()
+export class GroupsService {
+  constructor(
+    private readonly db: DatabaseService,
+    private readonly realtime: RealtimeGateway,
+  ) {}
+
+  async create(ownerId: string, name: string): Promise<GroupWithMembers> {
+    const inserted = await this.db.query<GroupRow>(
+      'INSERT INTO groups (name, owner_id) VALUES ($1, $2) RETURNING *',
+      [name, ownerId],
+    );
+    const group = inserted.rows[0];
+    await this.db.query('INSERT INTO group_members (group_id, user_id) VALUES ($1, $2)', [group.id, ownerId]);
+    return this.get(group.id);
+  }
+
+  async listMine(userId: string): Promise<GroupWithMembers[]> {
+    const result = await this.db.query<GroupRow>(
+      `SELECT g.* FROM groups g JOIN group_members gm ON gm.group_id = g.id
+       WHERE gm.user_id = $1 ORDER BY g.created_at DESC`,
+      [userId],
+    );
+    return Promise.all(result.rows.map((row) => this.get(row.id)));
+  }
+
+  async get(id: string): Promise<GroupWithMembers> {
+    const group = await this.db.query<GroupRow>('SELECT * FROM groups WHERE id = $1', [id]);
+    if (!group.rows[0]) {
+      throw new NotFoundException('Groupe introuvable');
+    }
+    const members = await this.db.query<{ id: string; username: string }>(
+      `SELECT u.id, u.username FROM group_members gm JOIN users u ON u.id = gm.user_id
+       WHERE gm.group_id = $1 ORDER BY u.username`,
+      [id],
+    );
+    return { ...group.rows[0], members: members.rows };
+  }
+
+  private async assertMember(userId: string, groupId: string): Promise<GroupRow> {
+    const group = await this.db.query<GroupRow>('SELECT * FROM groups WHERE id = $1', [groupId]);
+    if (!group.rows[0]) throw new NotFoundException('Groupe introuvable');
+    const member = await this.db.query(
+      'SELECT 1 FROM group_members WHERE group_id = $1 AND user_id = $2',
+      [groupId, userId],
+    );
+    if (!member.rows[0]) throw new ForbiddenException('Tu n\'es pas membre de ce groupe');
+    return group.rows[0];
+  }
+
+  async addMember(userId: string, groupId: string, targetId: string): Promise<GroupWithMembers> {
+    const group = await this.assertMember(userId, groupId);
+    const target = await this.db.query<{ id: string; username: string }>('SELECT id, username FROM users WHERE id = $1', [targetId]);
+    if (!target.rows[0]) throw new NotFoundException('Utilisateur introuvable');
+    const existing = await this.db.query(
+      'SELECT 1 FROM group_members WHERE group_id = $1 AND user_id = $2',
+      [groupId, targetId],
+    );
+    if (existing.rows[0]) throw new BadRequestException('Déjà membre du groupe');
+    await this.db.query('INSERT INTO group_members (group_id, user_id) VALUES ($1, $2)', [groupId, targetId]);
+    this.realtime.emitToUser(targetId, 'group:invite', { groupId, name: group.name });
+    await this.notifyMembers(groupId);
+    return this.get(groupId);
+  }
+
+  async removeMember(userId: string, groupId: string, targetId: string): Promise<GroupWithMembers> {
+    const group = await this.db.query<GroupRow>('SELECT * FROM groups WHERE id = $1', [groupId]);
+    if (!group.rows[0]) throw new NotFoundException('Groupe introuvable');
+    if (group.rows[0].owner_id !== userId && targetId !== userId) {
+      throw new ForbiddenException('Seul le propriétaire peut retirer un membre');
+    }
+    await this.db.query('DELETE FROM group_members WHERE group_id = $1 AND user_id = $2', [groupId, targetId]);
+    await this.notifyMembers(groupId);
+    return this.get(groupId);
+  }
+
+  async remove(userId: string, groupId: string): Promise<void> {
+    const group = await this.db.query<GroupRow>('SELECT * FROM groups WHERE id = $1', [groupId]);
+    if (!group.rows[0]) throw new NotFoundException('Groupe introuvable');
+    if (group.rows[0].owner_id !== userId) throw new ForbiddenException('Seul le propriétaire peut supprimer');
+    await this.db.query('DELETE FROM groups WHERE id = $1', [groupId]);
+  }
+
+  private async notifyMembers(groupId: string): Promise<void> {
+    const members = await this.db.query<{ user_id: string }>(
+      'SELECT user_id FROM group_members WHERE group_id = $1',
+      [groupId],
+    );
+    for (const m of members.rows) {
+      this.realtime.emitToUser(m.user_id, 'group:updated', { groupId });
+    }
+  }
+}
