@@ -73,6 +73,7 @@ export interface User {
   email: string;
   username: string;
   avatarUrl: string | null;
+  bio: string;
   isPremium: boolean;
   premiumUntil: string | null;
   status: PresenceStatus;

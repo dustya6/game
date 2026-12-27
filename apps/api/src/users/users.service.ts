@@ -1,7 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Game, UserGame } from '@gamers-hub/shared-types';
 import { DatabaseService } from '../database/database.service';
 import { FriendsService, PublicUser } from '../friends/friends.service';
+import { UpdateProfileDto } from './dto/update-profile.dto';
 
 interface GameRow {
   id: string;
@@ -30,7 +31,7 @@ export class UsersService {
 
   async getProfile(id: string): Promise<{ user: PublicUser; games: (UserGame & { game: Game })[] }> {
     const user = await this.db.query(
-      'SELECT id, username, avatar_url, is_premium, premium_until, status, created_at, updated_at FROM users WHERE id = $1',
+      'SELECT id, username, avatar_url, bio, is_premium, premium_until, status, created_at, updated_at FROM users WHERE id = $1',
       [id],
     );
     if (!user.rows[0]) {
@@ -62,6 +63,40 @@ export class UsersService {
         },
       })),
     };
+  }
+
+  async updateMe(userId: string, dto: UpdateProfileDto): Promise<PublicUser> {
+    if (dto.username) {
+      const existing = await this.db.query('SELECT id FROM users WHERE LOWER(username) = LOWER($1) AND id <> $2', [dto.username, userId]);
+      if (existing.rows[0]) {
+        throw new ConflictException('Ce pseudo est déjà pris');
+      }
+    }
+    const updated = await this.db.query(
+      `UPDATE users SET
+         username = COALESCE($2, username),
+         bio = COALESCE($3, bio),
+         updated_at = now()
+       WHERE id = $1
+       RETURNING id, username, avatar_url, bio, is_premium, premium_until, status, created_at, updated_at`,
+      [userId, dto.username ?? null, dto.bio ?? null],
+    );
+    if (!updated.rows[0]) {
+      throw new NotFoundException('Utilisateur introuvable');
+    }
+    return this.friendsService.toPublicUser(updated.rows[0] as never);
+  }
+
+  async setAvatar(userId: string, url: string): Promise<PublicUser> {
+    const updated = await this.db.query(
+      `UPDATE users SET avatar_url = $2, updated_at = now() WHERE id = $1
+       RETURNING id, username, avatar_url, bio, is_premium, premium_until, status, created_at, updated_at`,
+      [userId, url],
+    );
+    if (!updated.rows[0]) {
+      throw new NotFoundException('Utilisateur introuvable');
+    }
+    return this.friendsService.toPublicUser(updated.rows[0] as never);
   }
 
   async compare(userId: string, otherId: string): Promise<{

@@ -14,6 +14,7 @@ interface UserRow {
   email: string;
   username: string;
   avatar_url: string | null;
+  bio: string;
   is_premium: boolean;
   premium_until: Date | string | null;
   status: string;
@@ -149,6 +150,7 @@ export class FriendsService {
       id: row.id,
       username: row.username,
       avatarUrl: row.avatar_url,
+      bio: (row as { bio?: string }).bio ?? "",
       isPremium: row.is_premium,
       premiumUntil: row.premium_until ? String(row.premium_until) : null,
       status: row.status as PresenceStatus,
