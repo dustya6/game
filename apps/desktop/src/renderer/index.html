@@ -441,6 +441,7 @@
       });
 
       function showApp(me) {
+        refreshSidebarAvatar(me);
         currentUserId = me.id;
         currentUsername = me.username;
         $('login-view').style.display = 'none';
@@ -600,6 +601,34 @@
         loadChat(g.id);
       }
 
+      function avatarImg(url, username, id) {
+        var el = document.createElement('span');
+        el.className = 'avatar sm';
+        if (url) {
+          el.style.background = 'transparent';
+          el.style.backgroundImage = 'url(' + WS_URL + url + ')';
+          el.style.backgroundSize = 'cover';
+        } else {
+          el.style.background = 'hsl(' + hueFromId(id || username) + ', 45%, 45%)';
+          el.textContent = (username || '?').charAt(0).toUpperCase();
+        }
+        return el;
+      }
+
+      function refreshSidebarAvatar(me) {
+        var av = $('sidebar-avatar');
+        if (me.avatarUrl) {
+          av.style.background = 'transparent';
+          av.style.backgroundImage = 'url(' + WS_URL + me.avatarUrl + ')';
+          av.style.backgroundSize = 'cover';
+          av.textContent = '';
+        } else {
+          av.style.backgroundImage = '';
+          av.style.background = 'hsl(' + hueFromId(me.id) + ', 45%, 45%)';
+          av.textContent = me.username.charAt(0).toUpperCase();
+        }
+      }
+
       function loadChat(groupId) {
         var msgsEl = $('chat-msgs');
         return Promise.all([listGroupMessages(groupId), listGroupPolls(groupId)]).then(function (results) {
@@ -614,10 +643,13 @@
             var m = it.m;
             var div = document.createElement('div');
             div.className = 'chat-msg' + (m.user_id === currentUserId ? ' mine' : '');
+            div.style.display = 'flex'; div.style.gap = '10px'; div.style.alignItems = 'flex-start';
+            div.appendChild(avatarImg(m.avatar_url, m.username, m.user_id));
+            var body = document.createElement('div');
             var author = document.createElement('span'); author.className = 'c-author'; author.textContent = m.username;
             var time = document.createElement('span'); time.className = 'c-time';
             time.textContent = new Date(m.created_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-            div.appendChild(author);
+            body.appendChild(author);
             if (m.file_url) {
               var kind = fileKind(m.file_name);
               var url = WS_URL + m.file_url;

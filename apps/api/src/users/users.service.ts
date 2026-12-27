@@ -66,7 +66,22 @@ export class UsersService {
   }
 
   async updateMe(userId: string, dto: UpdateProfileDto): Promise<PublicUser> {
-    if (dto.username) {
+    const current = await this.db.query<{ username: string; username_changed_at: Date | null }>(
+      'SELECT username, username_changed_at FROM users WHERE id = $1',
+      [userId],
+    );
+    if (!current.rows[0]) {
+      throw new NotFoundException('Utilisateur introuvable');
+    }
+    const wantsUsernameChange = dto.username && dto.username !== current.rows[0].username;
+    if (wantsUsernameChange) {
+      const lastChange = current.rows[0].username_changed_at;
+      if (lastChange && new Date(lastChange).getTime() > Date.now() - 2 * 30 * 24 * 3600 * 1000) {
+        const nextAllowed = new Date(new Date(lastChange).getTime() + 2 * 30 * 24 * 3600 * 1000);
+        throw new ForbiddenException(
+          `Pseudo modifiable tous les 2 mois — prochaine fois le ${nextAllowed.toLocaleDateString('fr-FR')}`,
+        );
+      }
       const existing = await this.db.query('SELECT id FROM users WHERE LOWER(username) = LOWER($1) AND id <> $2', [dto.username, userId]);
       if (existing.rows[0]) {
         throw new ConflictException('Ce pseudo est déjà pris');
@@ -75,11 +90,12 @@ export class UsersService {
     const updated = await this.db.query(
       `UPDATE users SET
          username = COALESCE($2, username),
+         username_changed_at = CASE WHEN $4 THEN now() ELSE username_changed_at END,
          bio = COALESCE($3, bio),
          updated_at = now()
        WHERE id = $1
        RETURNING id, username, avatar_url, bio, is_premium, premium_until, status, created_at, updated_at`,
-      [userId, dto.username ?? null, dto.bio ?? null],
+      [userId, dto.username ?? null, dto.bio ?? null, wantsUsernameChange],
     );
     if (!updated.rows[0]) {
       throw new NotFoundException('Utilisateur introuvable');

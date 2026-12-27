@@ -102,17 +102,17 @@ export class GroupsService {
   }
 
   async listMessages(groupId: string, userId: string): Promise<
-    { id: string; content: string; created_at: string; user_id: string; username: string; file_url: string | null; file_name: string | null }[]
+    { id: string; content: string; created_at: string; user_id: string; username: string; avatar_url: string | null; file_url: string | null; file_name: string | null }[]
   > {
     await this.assertMember(userId, groupId);
     const result = await this.db.query(
-      `SELECT m.id, m.content, m.created_at, m.user_id, m.file_url, m.file_name, u.username
+      `SELECT m.id, m.content, m.created_at, m.user_id, m.file_url, m.file_name, u.username, u.avatar_url
        FROM group_messages m JOIN users u ON u.id = m.user_id
        WHERE m.group_id = $1 ORDER BY m.created_at ASC LIMIT 200`,
       [groupId],
     );
     return result.rows.map((r) => ({
-      id: r.id, content: r.content, created_at: String(r.created_at), user_id: r.user_id, username: r.username,
+      id: r.id, content: r.content, created_at: String(r.created_at), user_id: r.user_id, username: r.username, avatar_url: r.avatar_url ?? null,
       file_url: r.file_url ?? null, file_name: r.file_name ?? null,
     }));
   }
@@ -179,7 +179,7 @@ export class GroupsService {
   async listPolls(groupId: string, userId: string): Promise<unknown[]> {
     await this.assertMember(userId, groupId);
     const polls = await this.db.query(
-      `SELECT p.id, p.question, p.created_at, u.username FROM polls p JOIN users u ON u.id = p.user_id
+      `SELECT p.id, p.question, p.created_at, u.username, u.avatar_url FROM polls p JOIN users u ON u.id = p.user_id
        WHERE p.group_id = $1 ORDER BY p.created_at ASC LIMIT 100`,
       [groupId],
     );
