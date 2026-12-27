@@ -897,14 +897,11 @@
         var g = groupsCache.find(function (x) { return x.id === selectedGroupId; });
         if (g) openGroupSettings(g);
       });
-      $('gs-photo').addEventListener('click', function () {
-        var g = groupsCache.find(function (x) { return x.id === selectedGroupId; });
-        if (g && g.owner_id === currentUserId) $('gs-photo-file').click();
-      });
       $('gs-photo-file').addEventListener('change', function (ev) {
         var file = ev.target.files && ev.target.files[0];
         ev.target.value = '';
-        if (!file || !selectedGroupId) return;
+        var g = groupsCache.find(function (x) { return x.id === selectedGroupId; });
+        if (!file || !g || g.owner_id !== currentUserId) return;
         if (file.size > 5 * 1024 * 1024) { toast('Photo trop lourde', 'Max 5 Mo'); return; }
         if (!/^image\//.test(file.type)) { toast('Image requise', ''); return; }
         openCrop(file, 'group');
@@ -1159,7 +1156,6 @@
         showView('profile');
         loadProfile();
       });
-      $('profile-avatar').addEventListener('click', function () { $('avatar-file').click(); });
       $('avatar-file').addEventListener('change', function (ev) {
         var file = ev.target.files && ev.target.files[0];
         ev.target.value = '';
