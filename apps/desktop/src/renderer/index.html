@@ -1152,11 +1152,13 @@
       }
 
       $('sidebar-footer').addEventListener('click', function (e) {
+        log('CLICK sidebar-footer');
         if (e.target.id === 'logout-btn' || e.target.closest('#logout-btn')) return;
         showView('profile');
         loadProfile();
       });
       $('avatar-file').addEventListener('change', function (ev) {
+        log('AVATAR-FILE selected ' + (ev.target.files && ev.target.files[0] ? ev.target.files[0].name : 'none'));
         var file = ev.target.files && ev.target.files[0];
         ev.target.value = '';
         if (!file) return;
