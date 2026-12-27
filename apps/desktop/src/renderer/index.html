@@ -176,7 +176,7 @@
     #sidebar-avatar, .profile-avatar, .chat-msg .avatar, #view-friends .avatar { border-radius: 50%; }
     .crop-stage { position: relative; width: 260px; height: 260px; margin: 0 auto 14px; overflow: hidden; background: var(--bg); border: 1px solid var(--border); }
     .crop-stage img { position: absolute; cursor: grab; user-select: none; -webkit-user-drag: none; }
-    .crop-ring { position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--accent); box-shadow: 0 0 0 9999px rgba(0,0,0,0.55); pointer-events: none; }
+    .crop-ring { position: absolute; inset: 0; border: 2px solid var(--accent); box-shadow: 0 0 0 9999px rgba(0,0,0,0.55); pointer-events: none; }
     .crop-zoom { width: 100%; margin-bottom: 14px; }
     #login-view { width: 340px; margin: 90px auto; background: var(--bg-panel); border: 1px solid var(--border); padding: 30px; }
     #login-view h1 { font-size: 18px; margin: 0 0 22px; font-weight: 650; }
@@ -1216,7 +1216,6 @@
         var canvas = document.createElement('canvas');
         canvas.width = 256; canvas.height = 256;
         var ctx = canvas.getContext('2d');
-        ctx.beginPath(); ctx.arc(128, 128, 128, 0, Math.PI * 2); ctx.clip();
         var s = cropState.base * cropState.scale;
         ctx.drawImage(cropState.img, cropState.x * (256 / size), cropState.y * (256 / size), cropState.img.width * s * (256 / size), cropState.img.height * s * (256 / size));
         canvas.toBlob(function (blob) {
