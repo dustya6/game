@@ -950,10 +950,65 @@
         ev.target.value = '';
         if (!file) return;
         if (file.size > 5 * 1024 * 1024) { toast('Photo trop lourde', 'Max 5 Mo'); return; }
-        uploadAvatar(file).then(function () {
-          toast('Photo mise à jour', '');
-          return loadProfile();
-        }).catch(function (e) { toast('Erreur', String(e)); });
+        if (!/^image\//.test(file.type)) { toast('Image requise', ''); return; }
+        openCrop(file);
+      });
+
+      var cropState = { img: null, base: 1, scale: 1, x: 0, y: 0, dragging: false, sx: 0, sy: 0 };
+      function openCrop(file) {
+        var reader = new FileReader();
+        reader.onload = function () {
+          var img = new Image();
+          img.onload = function () {
+            cropState.img = img;
+            cropState.scale = 1; cropState.x = 0; cropState.y = 0;
+            var stage = $('crop-stage');
+            cropState.base = Math.max(stage.clientWidth / img.width, stage.clientHeight / img.height);
+            applyCropTransform();
+            $('crop-img').src = reader.result;
+            $('crop-zoom').value = '1';
+            $('crop-modal').classList.add('open');
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      }
+      function applyCropTransform() {
+        var img = $('crop-img');
+        if (!cropState.img) return;
+        var s = cropState.base * cropState.scale;
+        img.style.width = cropState.img.width * s + 'px';
+        img.style.height = cropState.img.height * s + 'px';
+        img.style.left = cropState.x + 'px';
+        img.style.top = cropState.y + 'px';
+      }
+      $('crop-zoom').addEventListener('input', function (e) { cropState.scale = parseFloat(e.target.value); applyCropTransform(); });
+      $('crop-stage').addEventListener('mousedown', function (e) { cropState.dragging = true; cropState.sx = e.clientX - cropState.x; cropState.sy = e.clientY - cropState.y; });
+      document.addEventListener('mousemove', function (e) {
+        if (!cropState.dragging) return;
+        cropState.x = e.clientX - cropState.sx;
+        cropState.y = e.clientY - cropState.sy;
+        applyCropTransform();
+      });
+      document.addEventListener('mouseup', function () { cropState.dragging = false; });
+      $('crop-cancel').addEventListener('click', function () { $('crop-modal').classList.remove('open'); });
+      $('crop-ok').addEventListener('click', function () {
+        var stage = $('crop-stage');
+        var size = stage.clientWidth;
+        var canvas = document.createElement('canvas');
+        canvas.width = 256; canvas.height = 256;
+        var ctx = canvas.getContext('2d');
+        ctx.beginPath(); ctx.arc(128, 128, 128, 0, Math.PI * 2); ctx.clip();
+        var s = cropState.base * cropState.scale;
+        ctx.drawImage(cropState.img, cropState.x * (256 / size), cropState.y * (256 / size), cropState.img.width * s * (256 / size), cropState.img.height * s * (256 / size));
+        canvas.toBlob(function (blob) {
+          $('crop-modal').classList.remove('open');
+          if (!blob) return;
+          uploadAvatar(new File([blob], 'avatar.png', { type: 'image/png' })).then(function () {
+            toast('Photo mise à jour', '');
+            return loadProfile();
+          }).catch(function (e) { toast('Erreur', String(e)); });
+        }, 'image/png');
       });
       $('profile-bio').addEventListener('input', function () {
         var n = $('profile-bio').value.length;
