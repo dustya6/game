@@ -99,6 +99,17 @@
     .chat-msg .c-time { color: var(--text-dim); font-size: 11px; margin-left: 6px; }
     .chat-input-row { display: flex; gap: 8px; }
     .chat-input-row input { flex: 1; }
+    .groups-layout { display: flex; gap: 14px; height: calc(100vh - 100px); }
+    .groups-col { width: 230px; flex-shrink: 0; overflow-y: auto; padding-right: 4px; }
+    .group-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid transparent; cursor: pointer; margin-bottom: 4px; color: var(--text-dim); transition: background 0.15s, color 0.15s; }
+    .group-item:hover { background: var(--bg-card); color: var(--text); }
+    .group-item.selected { background: var(--accent-soft); color: var(--text); border-color: var(--accent); }
+    .group-item .count-badge { margin-left: auto; }
+    .chat-col { flex: 1; display: flex; flex-direction: column; background: var(--bg-card); border: 1px solid var(--border); min-width: 0; }
+    .chat-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--border); }
+    .chat-actions { display: flex; gap: 8px; align-items: center; }
+    .chat-msgs { flex: 1; overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
+    #chat-input-row { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--border); }
 
     /* ---------- Toasts ---------- */
     #toasts { position: fixed; top: 16px; right: 16px; display: flex; flex-direction: column; gap: 8px; z-index: 50; }
@@ -151,19 +162,30 @@
 
     <main id="main">
       <section id="view-groups" class="view active">
-        <div class="page-head">
-          <div>
-            <h2>Groupes</h2>
-            <p class="view-sub">Crée des groupes et invite tes amis</p>
+        <div class="groups-layout">
+          <div class="groups-col">
+            <div class="row" style="margin-bottom:10px">
+              <input id="group-name" class="text" type="text" placeholder="Nouveau groupe" />
+              <button id="create-group-btn" class="action" type="button" style="padding:10px 14px">+</button>
+            </div>
+            <div id="groups-status" class="msg"></div>
+            <div id="groups-list"></div>
+          </div>
+          <div class="chat-col">
+            <div class="chat-header">
+              <div>
+                <div class="card-title" id="chat-title">Sélectionne un groupe</div>
+                <div class="card-sub" id="chat-sub"></div>
+              </div>
+              <div class="chat-actions" id="chat-actions"></div>
+            </div>
+            <div class="chat-msgs" id="chat-msgs"></div>
+            <div id="chat-input-row" style="display:none">
+              <input id="chat-input" class="text" type="text" placeholder="Écrire un message…" />
+              <button id="chat-send" class="action" type="button" style="padding:10px 16px">Envoyer</button>
+            </div>
           </div>
         </div>
-        <div class="row">
-          <input id="group-name" class="text" type="text" placeholder="Nom du groupe" />
-          <button id="create-group-btn" class="action" type="button">Créer</button>
-        </div>
-        <div id="groups-status" class="msg"></div>
-        <h3>Mes groupes <span class="count-badge" id="groups-count">0</span></h3>
-        <div id="groups-list"></div>
       </section>
 
       <section id="view-friends" class="view">
@@ -243,7 +265,8 @@
       function deleteGroup(groupId) { return request('/groups/' + encodeURIComponent(groupId), { method: 'DELETE' }); }
       function listGroupMessages(groupId) { return request('/groups/' + encodeURIComponent(groupId) + '/messages'); }
       function sendGroupMessage(groupId, content) { return request('/groups/' + encodeURIComponent(groupId) + '/messages', { method: 'POST', body: JSON.stringify({ content: content }) }); }
-      var openChatGroupId = null;
+      var selectedGroupId = null;
+      var groupsCache = [];
       function logout() { accessToken = null; refreshToken = null; localStorage.removeItem('accessToken'); localStorage.removeItem('refreshToken'); }
 
       /* ---------- UI helpers ---------- */
@@ -400,9 +423,92 @@
 
       /* ---------- Groupes ---------- */
 
-      function loadChat(groupId, msgsEl) {
+
+      function refreshGroups() {
+        return listGroups().then(function (groups) {
+          groupsCache = groups;
+          setCount('badge-groups', groups.length);
+          var container = $('groups-list'); container.innerHTML = '';
+          if (!groups.length) {
+            emptyState('groups-list', ICON_GROUP, 'Aucun groupe', 'Crée un groupe', function () { $('group-name').focus(); });
+            showEmptyChat();
+            return;
+          }
+          groups.forEach(function (g) {
+            var item = document.createElement('div');
+            item.className = 'group-item' + (g.id === selectedGroupId ? ' selected' : '');
+            var av = document.createElement('span');
+            av.className = 'avatar sm';
+            av.style.background = 'hsl(' + hueFromId(g.id) + ', 45%, 45%)';
+            av.textContent = g.name.charAt(0).toUpperCase();
+            var name = document.createElement('span');
+            name.style.fontSize = '13px'; name.style.fontWeight = '600'; name.style.flex = '1';
+            name.style.overflow = 'hidden'; name.style.textOverflow = 'ellipsis'; name.style.whiteSpace = 'nowrap';
+            name.textContent = g.name;
+            var cnt = document.createElement('span'); cnt.className = 'count-badge'; cnt.textContent = String(g.members.length);
+            item.appendChild(av); item.appendChild(name); item.appendChild(cnt);
+            item.addEventListener('click', function () { selectGroup(g.id); });
+            container.appendChild(item);
+          });
+          if (selectedGroupId && groups.some(function (g) { return g.id === selectedGroupId; })) {
+            renderChatHeader();
+          } else if (!selectedGroupId) {
+            showEmptyChat();
+          }
+        }).catch(function (err) { setMsg('groups-status', String(err), true); });
+      }
+
+      function showEmptyChat() {
+        $('chat-title').textContent = 'Sélectionne un groupe';
+        $('chat-sub').textContent = '';
+        $('chat-actions').innerHTML = '';
+        $('chat-msgs').innerHTML = '<div class="empty" style="border:none">Crée ou rejoins un groupe pour discuter</div>';
+        $('chat-input-row').style.display = 'none';
+      }
+
+      function selectGroup(id) {
+        selectedGroupId = id;
+        refreshGroups();
+      }
+
+      function renderChatHeader() {
+        var g = groupsCache.find(function (x) { return x.id === selectedGroupId; });
+        if (!g) { showEmptyChat(); return; }
+        $('chat-title').textContent = g.name;
+        $('chat-sub').textContent = g.members.length + ' membre' + (g.members.length > 1 ? 's' : '') + ' — ' + g.members.map(function (m) { return m.username; }).join(', ');
+        var actions = $('chat-actions'); actions.innerHTML = '';
+        if (g.owner_id === currentUserId) {
+          var sel = document.createElement('select'); sel.className = 'text'; sel.style.maxWidth = '180px';
+          sel.innerHTML = '<option value="">Ajouter un ami…</option>';
+          friendsCache.forEach(function (f) {
+            if (g.members.some(function (m) { return m.id === f.id; })) return;
+            var opt = document.createElement('option'); opt.value = f.id; opt.textContent = f.username;
+            sel.appendChild(opt);
+          });
+          var addBtn = document.createElement('button'); addBtn.className = 'action'; addBtn.style.padding = '8px 12px'; addBtn.style.fontSize = '12px'; addBtn.textContent = 'Ajouter';
+          addBtn.addEventListener('click', function () {
+            if (!sel.value) return;
+            addGroupMember(g.id, sel.value).then(function () {
+              toast('Membre ajouté', 'Invitation envoyée dans "' + g.name + '"');
+              return refreshGroups();
+            }).catch(function (e) { setMsg('groups-status', String(e), true); });
+          });
+          var del = document.createElement('button'); del.className = 'danger'; del.textContent = 'Supprimer le groupe';
+          del.addEventListener('click', function () {
+            deleteGroup(g.id).then(function () { selectedGroupId = null; toast('Groupe supprimé', g.name); return refreshGroups(); })
+              .catch(function (e) { setMsg('groups-status', String(e), true); });
+          });
+          actions.appendChild(sel); actions.appendChild(addBtn); actions.appendChild(del);
+        }
+        $('chat-input-row').style.display = 'flex';
+        loadChat(g.id);
+      }
+
+      function loadChat(groupId) {
+        var msgsEl = $('chat-msgs');
         return listGroupMessages(groupId).then(function (messages) {
           msgsEl.innerHTML = '';
+          if (!messages.length) { msgsEl.innerHTML = '<div class="empty" style="border:none">Aucun message — sois le premier à écrire</div>'; }
           messages.forEach(function (m) {
             var div = document.createElement('div');
             div.className = 'chat-msg' + (m.user_id === currentUserId ? ' mine' : '');
@@ -416,118 +522,25 @@
         }).catch(function () {});
       }
 
-      function refreshGroups() {
-        return listGroups().then(function (groups) {
-          setCount('badge-groups', groups.length);
-          setCount('groups-count', groups.length);
-          var container = $('groups-list'); container.innerHTML = '';
-          if (!groups.length) {
-            emptyState('groups-list', ICON_GROUP, 'Aucun groupe — crée ton premier groupe ci-dessus', 'Créer un groupe', function () { $('group-name').focus(); });
-            return;
-          }
-          groups.forEach(function (g) {
-            var card = document.createElement('div'); card.className = 'card';
-            var head = document.createElement('div'); head.className = 'card-head';
-            var left = document.createElement('div');
-            var title = document.createElement('div'); title.className = 'card-title';
-            title.textContent = g.name;
-            var sub = document.createElement('div'); sub.className = 'card-sub';
-            sub.textContent = g.members.length + ' membre' + (g.members.length > 1 ? 's' : '');
-            left.appendChild(title); left.appendChild(sub);
-            head.appendChild(left);
-            var headBtns = document.createElement('div'); headBtns.style.display = 'flex'; headBtns.style.gap = '8px';
-            var chatBtn = document.createElement('button'); chatBtn.className = 'chat-toggle'; chatBtn.textContent = 'Chat';
-            chatBtn.addEventListener('click', function () {
-              var box = card.querySelector('.chat-box');
-              var isOpen = box.classList.toggle('open');
-              chatBtn.classList.toggle('open', isOpen);
-              chatBtn.textContent = isOpen ? 'Fermer le chat' : 'Chat';
-              openChatGroupId = isOpen ? g.id : null;
-              if (isOpen) loadChat(g.id, box.querySelector('.chat-msgs'));
-            });
-            headBtns.appendChild(chatBtn);
-            if (g.owner_id === currentUserId) {
-              var del = document.createElement('button'); del.className = 'danger'; del.textContent = 'Supprimer';
-              del.addEventListener('click', function () {
-                deleteGroup(g.id).then(function () { toast('Groupe supprimé', g.name); return refreshGroups(); })
-                  .catch(function (e) { setMsg('groups-status', String(e), true); });
-              });
-              headBtns.appendChild(del);
-            }
-            head.appendChild(headBtns);
-            card.appendChild(head);
-
-            var stack = document.createElement('div'); stack.className = 'avatar-stack'; stack.style.margin = '12px 0';
-            g.members.slice(0, 8).forEach(function (m) { stack.appendChild(avatarEl(m, true)); });
-            if (g.members.length > 8) {
-              var more = document.createElement('span'); more.className = 'avatar sm'; more.style.background = 'var(--border)'; more.style.color = 'var(--text-dim)'; more.style.border = '2px solid var(--bg-card)'; more.style.marginLeft = '-8px'; more.textContent = '+' + (g.members.length - 8);
-              stack.appendChild(more);
-            }
-            card.appendChild(stack);
-
-            g.members.forEach(function (m) {
-              var line = document.createElement('div'); line.className = 'member-line list-row';
-              var name = document.createElement('span'); name.style.fontSize = '13px'; name.textContent = m.username + (m.id === g.owner_id ? ' · propriétaire' : '');
-              line.appendChild(name);
-              if (g.owner_id === currentUserId && m.id !== currentUserId) {
-                var rm = document.createElement('button'); rm.className = 'danger'; rm.textContent = 'Retirer';
-                rm.addEventListener('click', function () {
-                  removeGroupMember(g.id, m.id).then(refreshGroups).catch(function (e) { setMsg('groups-status', String(e), true); });
-                });
-                line.appendChild(rm);
-              }
-              card.appendChild(line);
-            });
-
-            if (g.owner_id === currentUserId) {
-              var addRow = document.createElement('div'); addRow.className = 'row'; addRow.style.marginTop = '10px'; addRow.style.marginBottom = '0';
-              var sel = document.createElement('select'); sel.className = 'text'; sel.style.flex = '1';
-              sel.innerHTML = '<option value="">Ajouter un ami au groupe…</option>';
-              friendsCache.forEach(function (f) {
-                if (g.members.some(function (m) { return m.id === f.id; })) return;
-                var opt = document.createElement('option'); opt.value = f.id; opt.textContent = f.username;
-                sel.appendChild(opt);
-              });
-              var addBtn = document.createElement('button'); addBtn.className = 'action'; addBtn.style.padding = '8px 12px'; addBtn.style.fontSize = '12px'; addBtn.textContent = 'Ajouter';
-              addBtn.addEventListener('click', function () {
-                if (!sel.value) return;
-                addGroupMember(g.id, sel.value).then(function () {
-                  toast('Membre ajouté', 'Invitation envoyée dans "' + g.name + '"');
-                  return refreshGroups();
-                }).catch(function (e) { setMsg('groups-status', String(e), true); });
-              });
-              addRow.appendChild(sel); addRow.appendChild(addBtn);
-              card.appendChild(addRow);
-            }
-            container.appendChild(card);
-
-            var chatBox = document.createElement('div'); chatBox.className = 'chat-box';
-            var msgs = document.createElement('div'); msgs.className = 'chat-msgs';
-            var inputRow = document.createElement('div'); inputRow.className = 'chat-input-row';
-            var input = document.createElement('input'); input.className = 'text'; input.placeholder = 'Écrire à ' + g.name + '…';
-            var send = document.createElement('button'); send.className = 'action'; send.style.padding = '8px 14px'; send.style.fontSize = '12px'; send.textContent = 'Envoyer';
-            function doSend() {
-              var text = input.value.trim();
-              if (!text) return;
-              sendGroupMessage(g.id, text).then(function () { input.value = ''; return loadChat(g.id, msgs); })
-                .catch(function (e) { setMsg('groups-status', String(e), true); });
-            }
-            send.addEventListener('click', doSend);
-            input.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') doSend(); });
-            inputRow.appendChild(input); inputRow.appendChild(send);
-            chatBox.appendChild(msgs); chatBox.appendChild(inputRow);
-            card.appendChild(chatBox);
-          });
-        }).catch(function (err) { setMsg('groups-status', String(err), true); });
+      function sendChat() {
+        if (!selectedGroupId) return;
+        var input = $('chat-input');
+        var text = input.value.trim();
+        if (!text) return;
+        sendGroupMessage(selectedGroupId, text).then(function () { input.value = ''; return loadChat(selectedGroupId); })
+          .catch(function (e) { setMsg('groups-status', String(e), true); });
       }
+      $('chat-send').addEventListener('click', sendChat);
+      $('chat-input').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') sendChat(); });
 
       $('create-group-btn').addEventListener('click', function () {
         var name = $('group-name').value.trim();
         if (!name) { setMsg('groups-status', 'Donne un nom au groupe', true); return; }
-        createGroup(name).then(function () {
+        createGroup(name).then(function (g) {
           setMsg('groups-status', '');
           toast('Groupe créé', '"' + name + '" est prêt — invite tes amis');
           $('group-name').value = '';
+          selectedGroupId = g.id;
           return refreshGroups();
         }).catch(function (err) { setMsg('groups-status', String(err), true); });
       });
@@ -552,9 +565,8 @@
         });
         socket.on('group:updated', function () { refreshGroups(); });
         socket.on('group:message', function (p) {
-          if (p.groupId === openChatGroupId) {
-            var box = document.querySelector('.chat-box.open');
-            if (box) loadChat(p.groupId, box.querySelector('.chat-msgs'));
+          if (p.groupId === selectedGroupId) {
+            loadChat(p.groupId);
           } else {
             toast('Nouveau message', p.username + ' : ' + (p.content.length > 60 ? p.content.slice(0, 60) + '…' : p.content));
           }
