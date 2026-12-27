@@ -38,6 +38,21 @@ export class GroupsController {
     return this.groupsService.removeMember(req.user.sub, id, userId);
   }
 
+  @Post('polls/:pollId/vote')
+  vote(@Req() req: Request & { user: JwtPayload }, @Param('pollId') pollId: string, @Body() dto: { optionId: string }) {
+    return this.groupsService.vote(pollId, req.user.sub, dto.optionId);
+  }
+
+  @Post(':id/polls')
+  createPoll(@Req() req: Request & { user: JwtPayload }, @Param('id') id: string, @Body() dto: { question: string; options: string[] }) {
+    return this.groupsService.createPoll(id, req.user.sub, dto.question ?? '', dto.options ?? []);
+  }
+
+  @Get(':id/polls')
+  listPolls(@Req() req: Request & { user: JwtPayload }, @Param('id') id: string) {
+    return this.groupsService.listPolls(id, req.user.sub);
+  }
+
   @Get(':id/messages')
   messages(@Req() req: Request & { user: JwtPayload }, @Param('id') id: string) {
     return this.groupsService.listMessages(id, req.user.sub);

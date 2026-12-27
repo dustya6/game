@@ -161,6 +161,68 @@ export class GroupsService {
     }
   }
 
+  async createPoll(groupId: string, userId: string, question: string, options: string[]): Promise<void> {
+    await this.assertMember(userId, groupId);
+    const poll = await this.db.query<{ id: string }>(
+      'INSERT INTO polls (group_id, user_id, question) VALUES ($1, $2, $3) RETURNING id',
+      [groupId, userId, question.trim()],
+    );
+    const pollId = poll.rows[0].id;
+    for (const label of options) {
+      if (label.trim()) {
+        await this.db.query('INSERT INTO poll_options (poll_id, label) VALUES ($1, $2)', [pollId, label.trim()]);
+      }
+    }
+    await this.broadcastPoll(groupId);
+  }
+
+  async listPolls(groupId: string, userId: string): Promise<unknown[]> {
+    await this.assertMember(userId, groupId);
+    const polls = await this.db.query(
+      `SELECT p.id, p.question, p.created_at, u.username FROM polls p JOIN users u ON u.id = p.user_id
+       WHERE p.group_id = $1 ORDER BY p.created_at ASC LIMIT 100`,
+      [groupId],
+    );
+    const result = [];
+    for (const p of polls.rows) {
+      const options = await this.db.query(
+        `SELECT o.id, o.label, COUNT(v.user_id)::int AS votes,
+                MAX(CASE WHEN v.user_id = $2 THEN 1 ELSE 0 END)::int AS mine
+         FROM poll_options o LEFT JOIN poll_votes v ON v.option_id = o.id
+         WHERE o.poll_id = $1 GROUP BY o.id, o.label ORDER BY o.id`,
+        [p.id, userId],
+      );
+      result.push({ ...p, created_at: String(p.created_at), options: options.rows });
+    }
+    return result;
+  }
+
+  async vote(pollId: string, userId: string, optionId: string): Promise<void> {
+    const opt = await this.db.query<{ poll_id: string }>('SELECT poll_id FROM poll_options WHERE id = $1', [optionId]);
+    if (!opt.rows[0] || opt.rows[0].poll_id !== pollId) {
+      throw new BadRequestException('Option invalide');
+    }
+    const poll = await this.db.query<{ group_id: string }>('SELECT group_id FROM polls WHERE id = $1', [pollId]);
+    if (!poll.rows[0]) throw new NotFoundException('Sondage introuvable');
+    await this.assertMember(userId, poll.rows[0].group_id);
+    await this.db.query(
+      `INSERT INTO poll_votes (poll_id, option_id, user_id) VALUES ($1, $2, $3)
+       ON CONFLICT (poll_id, user_id) DO UPDATE SET option_id = $2`,
+      [pollId, optionId, userId],
+    );
+    await this.broadcastPoll(poll.rows[0].group_id);
+  }
+
+  private async broadcastPoll(groupId: string): Promise<void> {
+    const members = await this.db.query<{ user_id: string }>(
+      'SELECT user_id FROM group_members WHERE group_id = $1',
+      [groupId],
+    );
+    for (const m of members.rows) {
+      this.realtime.emitToUser(m.user_id, 'group:poll', { groupId });
+    }
+  }
+
   private async notifyMembers(groupId: string): Promise<void> {
     const members = await this.db.query<{ user_id: string }>(
       'SELECT user_id FROM group_members WHERE group_id = $1',

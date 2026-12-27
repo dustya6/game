@@ -114,6 +114,20 @@
     #chat-send { border-radius: 0; padding: 0 22px; }
     #chat-file-btn { border: none; background: var(--bg-card); color: var(--text-dim); font-size: 20px; font-weight: 600; width: 44px; cursor: pointer; font-family: inherit; transition: color 0.15s; }
     #chat-file-btn:hover { color: var(--accent); }
+    .plus-wrap { position: relative; display: flex; }
+    .plus-menu { display: none; position: absolute; bottom: calc(100% + 6px); left: 0; background: var(--bg-panel); border: 1px solid var(--border); min-width: 150px; z-index: 60; }
+    .plus-menu.open { display: block; }
+    .plus-menu button { display: block; width: 100%; text-align: left; background: none; border: none; color: var(--text); padding: 10px 14px; font-size: 13px; cursor: pointer; font-family: inherit; }
+    .plus-menu button:hover { background: var(--bg-card); color: var(--accent); }
+    .chat-media { max-width: 320px; max-height: 240px; display: block; margin-top: 4px; border: 1px solid var(--border); }
+    .poll-card { border: 1px solid var(--border); padding: 12px 14px; margin-top: 4px; max-width: 420px; }
+    .poll-q { font-weight: 600; font-size: 13px; margin-bottom: 10px; }
+    .poll-opt { position: relative; display: block; width: 100%; text-align: left; background: var(--bg-card); border: 1px solid var(--border); color: var(--text); padding: 8px 10px; margin-bottom: 6px; cursor: pointer; font-family: inherit; font-size: 13px; overflow: hidden; }
+    .poll-opt:hover { border-color: var(--accent); }
+    .poll-opt .bar { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent-soft); z-index: 0; }
+    .poll-opt .lbl { position: relative; z-index: 1; display: flex; justify-content: space-between; }
+    .poll-opt.mine { border-color: var(--accent); }
+    .poll-total { color: var(--text-dim); font-size: 11px; margin-top: 4px; }
     .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.55); display: none; align-items: center; justify-content: center; z-index: 100; }
     .modal-overlay.open { display: flex; }
     .modal { background: var(--bg-panel); border: 1px solid var(--border); padding: 22px; width: 360px; }
@@ -191,8 +205,14 @@
             </div>
             <div class="chat-msgs" id="chat-msgs"></div>
             <div id="chat-input-row" style="display:none">
+              <div class="plus-wrap">
+                <button id="chat-file-btn" type="button" title="Ajouter">+</button>
+                <div class="plus-menu" id="plus-menu">
+                  <button id="menu-file" type="button">Envoyer un fichier</button>
+                  <button id="menu-poll" type="button">Créer un sondage</button>
+                </div>
+              </div>
               <input id="chat-input" class="text" type="text" placeholder="Écrire un message…" />
-              <button id="chat-file-btn" type="button" title="Envoyer un fichier (max 10 Mo)">+</button>
               <input type="file" id="chat-file" style="position:absolute; left:-9999px; top:0; width:1px; height:1px; opacity:0;" />
               <button id="chat-send" class="action" type="button">Envoyer</button>
             </div>
@@ -218,6 +238,19 @@
         <div id="friends-list"></div>
       </section>
     </main>
+  </div>
+
+  <div class="modal-overlay" id="poll-modal">
+    <div class="modal" style="width:400px">
+      <h3>Nouveau sondage</h3>
+      <input id="poll-question" class="text" type="text" placeholder="Question" />
+      <div id="poll-options"></div>
+      <button class="ghost" id="poll-add-option" type="button" style="margin-bottom:14px">+ Ajouter une option</button>
+      <div class="modal-btns">
+        <button class="ghost" id="poll-cancel" type="button">Annuler</button>
+        <button class="action" id="poll-create" type="button">Créer</button>
+      </div>
+    </div>
   </div>
 
   <div id="toasts"></div>
@@ -531,10 +564,16 @@
 
       function loadChat(groupId) {
         var msgsEl = $('chat-msgs');
-        return listGroupMessages(groupId).then(function (messages) {
+        return Promise.all([listGroupMessages(groupId), listGroupPolls(groupId)]).then(function (results) {
+          var items = [];
+          results[0].forEach(function (m) { items.push({ kind: 'msg', at: m.created_at, m: m }); });
+          results[1].forEach(function (p) { items.push({ kind: 'poll', at: p.created_at, p: p }); });
+          items.sort(function (a, b) { return a.at < b.at ? -1 : 1; });
           msgsEl.innerHTML = '';
-          if (!messages.length) { msgsEl.innerHTML = '<div class="empty" style="border:none">Aucun message — sois le premier à écrire</div>'; }
-          messages.forEach(function (m) {
+          if (!items.length) { msgsEl.innerHTML = '<div class="empty" style="border:none">Aucun message — sois le premier à écrire</div>'; }
+          items.forEach(function (it) {
+            if (it.kind === 'poll') { msgsEl.appendChild(renderPoll(it.p)); return; }
+            var m = it.m;
             var div = document.createElement('div');
             div.className = 'chat-msg' + (m.user_id === currentUserId ? ' mine' : '');
             var author = document.createElement('span'); author.className = 'c-author'; author.textContent = m.username;
@@ -542,12 +581,22 @@
             time.textContent = new Date(m.created_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
             div.appendChild(author);
             if (m.file_url) {
-              var link = document.createElement('a');
-              link.href = WS_URL + m.file_url;
-              link.target = '_blank';
-              link.style.color = 'var(--accent)';
-              link.textContent = 'Fichier : ' + (m.file_name || 'fichier');
-              div.appendChild(link);
+              var kind = fileKind(m.file_name);
+              var url = WS_URL + m.file_url;
+              if (kind === 'image') {
+                var img = document.createElement('img');
+                img.className = 'chat-media'; img.src = url; img.alt = m.file_name;
+                div.appendChild(img);
+              } else if (kind === 'video') {
+                var vid = document.createElement('video');
+                vid.className = 'chat-media'; vid.src = url; vid.controls = true;
+                div.appendChild(vid);
+              } else {
+                var link = document.createElement('a');
+                link.href = url; link.target = '_blank'; link.style.color = 'var(--accent)';
+                link.textContent = 'Fichier : ' + (m.file_name || 'fichier');
+                div.appendChild(link);
+              }
             } else {
               div.appendChild(document.createTextNode(m.content));
             }
@@ -556,6 +605,34 @@
           });
           msgsEl.scrollTop = msgsEl.scrollHeight;
         }).catch(function () {});
+      }
+
+      function renderPoll(p) {
+        var card = document.createElement('div');
+        card.className = 'chat-msg';
+        var author = document.createElement('span'); author.className = 'c-author'; author.textContent = p.username;
+        var q = document.createElement('div'); q.className = 'poll-q'; q.style.marginTop = '4px'; q.textContent = p.question;
+        card.appendChild(author); card.appendChild(q);
+        var box = document.createElement('div'); box.className = 'poll-card';
+        var total = p.options.reduce(function (s, o) { return s + o.votes; }, 0);
+        p.options.forEach(function (o) {
+          var btn = document.createElement('button');
+          btn.className = 'poll-opt' + (o.mine ? ' mine' : '');
+          var bar = document.createElement('span'); bar.className = 'bar';
+          bar.style.width = total ? Math.round((o.votes / total) * 100) + '%' : '0%';
+          var lbl = document.createElement('span'); lbl.className = 'lbl';
+          lbl.innerHTML = '<span></span><span>' + (total ? Math.round((o.votes / total) * 100) + '%' : '') + '</span>';
+          lbl.querySelector('span').textContent = o.label + ' (' + o.votes + ')';
+          btn.appendChild(bar); btn.appendChild(lbl);
+          btn.addEventListener('click', function () {
+            votePoll(p.id, o.id).then(function () { return loadChat(selectedGroupId); }).catch(function (e) { toast('Erreur', String(e)); });
+          });
+          box.appendChild(btn);
+        });
+        var t = document.createElement('div'); t.className = 'poll-total'; t.textContent = total + ' vote' + (total > 1 ? 's' : '');
+        box.appendChild(t);
+        card.appendChild(box);
+        return card;
       }
 
       function sendChat() {
@@ -569,8 +646,58 @@
       $('chat-send').addEventListener('click', sendChat);
       $('chat-input').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') sendChat(); });
 
+      function listGroupPolls(groupId) { return request('/groups/' + encodeURIComponent(groupId) + '/polls'); }
+      function createPoll(groupId, question, options) { return request('/groups/' + encodeURIComponent(groupId) + '/polls', { method: 'POST', body: JSON.stringify({ question: question, options: options }) }); }
+      function votePoll(pollId, optionId) { return request('/groups/polls/' + encodeURIComponent(pollId) + '/vote', { method: 'POST', body: JSON.stringify({ optionId: optionId }) }); }
+
       var MAX_FILE_SIZE = 10 * 1024 * 1024;
-      $('chat-file-btn').addEventListener('click', function () { log('CLICK file-btn'); $('chat-file').click(); });
+      var IMAGE_EXT = ['png', 'jpg', 'jpeg', 'gif', 'webp'];
+      var VIDEO_EXT = ['mp4', 'webm', 'mov'];
+      function fileKind(name) {
+        var ext = (name || '').split('.').pop().toLowerCase();
+        if (IMAGE_EXT.indexOf(ext) !== -1) return 'image';
+        if (VIDEO_EXT.indexOf(ext) !== -1) return 'video';
+        return 'file';
+      }
+
+      $('chat-file-btn').addEventListener('click', function (e) {
+        e.stopPropagation();
+        log('CLICK plus');
+        $('plus-menu').classList.toggle('open');
+      });
+      document.addEventListener('click', function () { $('plus-menu').classList.remove('open'); });
+      $('menu-file').addEventListener('click', function () { $('plus-menu').classList.remove('open'); $('chat-file').click(); });
+      $('menu-poll').addEventListener('click', function () {
+        $('plus-menu').classList.remove('open');
+        if (!selectedGroupId) { toast('Sondage', 'Sélectionne un groupe d\'abord'); return; }
+        openPollModal();
+      });
+
+      function openPollModal() {
+        $('poll-question').value = '';
+        var box = $('poll-options'); box.innerHTML = '';
+        addPollOptionInput(); addPollOptionInput();
+        $('poll-modal').classList.add('open');
+        $('poll-question').focus();
+      }
+      function addPollOptionInput() {
+        var inp = document.createElement('input');
+        inp.className = 'text'; inp.type = 'text'; inp.placeholder = 'Option';
+        $('poll-options').appendChild(inp);
+      }
+      $('poll-add-option').addEventListener('click', addPollOptionInput);
+      $('poll-cancel').addEventListener('click', function () { $('poll-modal').classList.remove('open'); });
+      $('poll-create').addEventListener('click', function () {
+        var question = $('poll-question').value.trim();
+        var options = Array.prototype.map.call($('poll-options').querySelectorAll('input'), function (i) { return i.value.trim(); }).filter(Boolean);
+        if (!question || options.length < 2) { toast('Sondage', 'Question + 2 options minimum'); return; }
+        createPoll(selectedGroupId, question, options).then(function () {
+          $('poll-modal').classList.remove('open');
+          toast('Sondage créé', question);
+          return loadChat(selectedGroupId);
+        }).catch(function (e) { toast('Erreur', String(e)); });
+      });
+
       $('chat-file').addEventListener('change', function (ev) {
         var file = ev.target.files && ev.target.files[0];
         ev.target.value = '';
