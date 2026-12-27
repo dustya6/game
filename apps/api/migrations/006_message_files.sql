@@ -1,0 +1,2 @@
+ALTER TABLE group_messages ADD COLUMN IF NOT EXISTS file_url TEXT;
+ALTER TABLE group_messages ADD COLUMN IF NOT EXISTS file_name TEXT;
