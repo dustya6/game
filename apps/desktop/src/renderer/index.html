@@ -394,6 +394,10 @@
 
       function $(id) { return document.getElementById(id); }
       function log(msg) { console.log(msg); }
+      window.addEventListener('unhandledrejection', function (e) {
+        var r = e.reason;
+        log('UNHANDLED-REJECTION ' + (r && r.message ? r.message : String(r)) + ' STACK=' + (r && r.stack ? r.stack.split('\n').slice(0, 4).join(' | ') : ''));
+      });
       window.addEventListener('error', function (e) { var el = $('login-status'); if (el) el.textContent = 'Erreur JS : ' + e.message; log('JS-ERROR ' + e.message + ' @ ' + (e.filename || '') + ':' + (e.lineno || '') + ' STACK=' + (e.error && e.error.stack ? e.error.stack.split('\n').slice(0,3).join(' | ') : '')); });
 
       function setTokens(t) {
