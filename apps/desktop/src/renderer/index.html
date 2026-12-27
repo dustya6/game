@@ -536,6 +536,8 @@
           }
           friends.forEach(function (f) {
             var card = document.createElement('div'); card.className = 'card list-row';
+            card.style.cursor = 'pointer';
+            card.addEventListener('click', function () { showUserProfile(f.friend.id); });
             var who = document.createElement('div'); who.className = 'who';
             var name = document.createElement('div'); name.className = 'name'; name.textContent = f.friend.username;
             var sub = document.createElement('div'); sub.className = 'sub'; sub.textContent = statusLabel(f.friend.status);
@@ -684,7 +686,10 @@
             var div = document.createElement('div');
             div.className = 'chat-msg' + (m.user_id === currentUserId ? ' mine' : '');
             div.style.display = 'flex'; div.style.gap = '10px'; div.style.alignItems = 'flex-start';
-            div.appendChild(avatarImg(m.avatar_url, m.username, m.user_id));
+            var avEl = avatarImg(m.avatar_url, m.username, m.user_id);
+            avEl.style.cursor = 'pointer';
+            avEl.addEventListener('click', function () { log('CLICK avatar user=' + m.user_id); showUserProfile(m.user_id); });
+            div.appendChild(avEl);
             var body = document.createElement('div');
             var author = document.createElement('span'); author.className = 'c-author'; author.textContent = m.username;
             var time = document.createElement('span'); time.className = 'c-time';
@@ -938,7 +943,9 @@
       function getUserProfile(id) { return request('/users/' + encodeURIComponent(id)); }
 
       function showUserProfile(id) {
+        log('showUserProfile ' + id);
         getUserProfile(id).then(function (profile) {
+          log('profile loaded ' + profile.user.username);
           var u = profile.user;
           var av = $('user-avatar');
           if (u.avatarUrl) {
