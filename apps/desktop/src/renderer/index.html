@@ -38,9 +38,9 @@
     #logout-btn:hover { color: var(--red); }
 
     /* ---------- Main ---------- */
-    #main { flex: 1; overflow-y: auto; padding: 26px 30px; }
+    #main { flex: 1; overflow-y: auto; padding: 26px 30px; display: flex; flex-direction: column; }
     .view { display: none; animation: fadein 0.18s ease; }
-    .view.active { display: block; }
+    .view.active { display: flex; flex-direction: column; flex: 1; min-height: 0; }
     @keyframes fadein { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
     .page-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 20px; }
     h2 { font-size: 19px; margin: 0; font-weight: 650; letter-spacing: 0.2px; }
