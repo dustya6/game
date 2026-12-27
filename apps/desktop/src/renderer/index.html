@@ -1178,7 +1178,7 @@
             cropState.scale = 1; cropState.x = 0; cropState.y = 0;
             $('crop-img').src = reader.result;
             $('crop-zoom').value = '1';
-            $('crop-modal').classList.add('open');
+            $('crop-modal').classList.add('open'); $('crop-modal').style.zIndex = '2000';
             requestAnimationFrame(function () {
               var stage = $('crop-stage');
               cropState.base = Math.max(stage.clientWidth / img.width, stage.clientHeight / img.height);
