@@ -107,7 +107,8 @@
     .chat-col { flex: 1; display: flex; flex-direction: column; min-width: 0; }
     .chat-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 4px 16px 12px; border-bottom: 1px solid var(--border); }
     .chat-actions { display: flex; gap: 8px; align-items: center; }
-    .chat-msgs { flex: 1; overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; }
+    .chat-msgs { flex: 1; overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
+    .chat-msgs > :first-child { margin-top: auto; }
     #chat-input-row { display: flex; gap: 0; padding: 0; border-top: 1px solid var(--border); align-items: stretch; }
     #chat-input-row input { flex: 1; border: none; background: var(--bg-card); padding: 16px; font-size: 14px; }
     #chat-input-row input:focus { border: none; }
