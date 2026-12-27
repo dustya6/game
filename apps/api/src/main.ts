@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import '@nestjs/serve-static';
 import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { mkdirSync } from 'fs';
